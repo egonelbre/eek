@@ -10,7 +10,7 @@ The base rules for all Go code, assuming Go 1.25+: naming, package structure, co
 
 ### [gorelo.md](skills/gorelo/gorelo.md)
 
-Skill for [gorelo](https://github.com/loov/gorelo), a CLI that moves and renames Go declarations and updates every reference. Vendored from gorelo's `skill` command output; refresh with `gorelo skill`. The skill installs the guide; the tool itself is `go install github.com/loov/gorelo@latest`.
+Skill for [gorelo](https://github.com/loov/gorelo), a CLI that moves and renames Go declarations and rewrites references. Compare the guide with `gorelo skill` when updating it. Keep the quoted globs and two-step refactoring example. The skill installs the guide; the tool itself is `go install github.com/loov/gorelo@latest`.
 
 ### [ixdiff.md](skills/ixdiff/ixdiff.md)
 

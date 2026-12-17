@@ -60,6 +60,8 @@ fix these:
   noting that". Start with the point.
 - Padding the list. Don't force three bullets when there is one reason.
   Don't add "Also improved readability" for changes nobody asked about.
+- Preserve upstream punctuation in passages copied from `gorelo skill`
+  into `skills/gorelo/gorelo.md`. Apply the rules below to local edits.
 - Punctuation tells. No em dashes, no emoji, straight quotes only. Avoid
   colons mid-sentence, the one after a commit's area prefix is the
   exception. Commit messages and code comments are plain text, no bold or
