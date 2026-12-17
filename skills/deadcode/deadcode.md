@@ -1,9 +1,12 @@
 # deadcode
 
-Reports unreachable functions by building a call graph (Rapid Type
-Analysis) from every `main` function in the named packages. Unlike
-grep, it soundly tracks dynamic calls through func values, interface
-methods, and reflection.
+deadcode builds a call graph (Rapid Type Analysis) from every `main`
+function in the named packages and reports the functions it cannot
+reach. Unlike grep, it follows calls through func values, interface
+methods and reflection.
+
+For packages rather than functions, such as which dependency blocks
+linker dead code elimination, use the `goda` skill.
 
 ## Workflow
 
@@ -13,38 +16,53 @@ methods, and reflection.
    deadcode -test ./...
    ```
 
-   Only `main` packages seed the analysis; `-test` adds test
-   executables as roots. Without it, functions used only by tests
-   are reported dead.
-2. Triage the report: each line is an unreachable function with its
-   position. A public API function still dead under `-test` signals
-   a coverage gap or genuinely unused API.
-3. A function called only by dead functions already counts as dead.
-   Check for external users of exported APIs. When removing unused
-   code, remove callers before callees or delete the group together,
-   then rebuild and rerun the analysis.
-4. To explain why a function is live, use its full import path and
-   the same roots, tags and platform as the original run.
-   `deadcode -test -whylive=example.org/demo/pkg.FromTest ./...`
-   shows a call chain even when only tests reach the function.
+   Only `main` packages and, with `-test`, test executables seed the
+   analysis. Without `-test`, functions used only by tests show as
+   dead.
+2. Read the report. Each line is an unreachable function with its
+   position. The command exits 0 whether or not it finds dead code.
+3. Triage each finding. A dead exported function under `-test` is
+   either unused API or a coverage gap, and it may still have users
+   outside the module.
+4. To delete, remove a dead function together with the dead functions
+   it calls, which are already in the report. Rebuild and rerun.
+5. To explain why a function is live, rerun with the same roots, tags
+   and platform plus `-whylive=<full name>`. The name is the import
+   path, then the receiver type without `*` or parentheses, then the
+   method, as in `example.org/demo/pkg.FromTest` or
+   `example.org/demo/pkg.Server.Close`.
+
+## Reading the output
+
+- `-whylive` prints a shortest call chain from a root, marking each
+  edge `static` or `dynamic`.
+- `-whylive` errors are answers too. `is dead code` means nothing
+  reaches the function. `reachable only through reflection` means no
+  call chain exists but reflection keeps it live. `not found in
+  program` means the name is misspelled or uses `(*T).M` syntax.
 
 ## Flags
 
+- `-test`: add test executables as roots.
 - `-filter <regexp>`: restrict reported packages. By default the tool
-  includes the modules of all packages named on the command line.
-  Use `-filter=` to include dependencies in other modules.
+  reports the modules of the packages named on the command line.
+  `-filter=` reports everything, including the standard library.
 - `-generated`: include functions in generated files (excluded by
   default).
-- `-json` / `-f <template>`: machine-readable or custom output.
-- `-tags`: build tags for the analysis.
+- `-json`, `-f <template>`: machine-readable or custom output.
+- `-tags <list>`: build tags for the analysis.
 
 ## Pitfalls
 
-- Dead ≠ safe to delete: a dead method may still be needed to satisfy
-  an interface, and `//go:linkname` targets are invisibly called, so
-  they show up as false positives. Judge each finding.
-- The analysis holds for one GOOS/GOARCH/tags configuration; run once
-  per platform of interest and intersect the results.
-- With no main or test executable, deadcode stops with
-  `no main packages`. Analyze a program that uses the library or
-  include its tests with `-test`.
+- **Dead is not the same as safe to delete.** A dead method may still
+  satisfy an interface, and deadcode does not follow `//go:linkname`,
+  so linkname targets show up as false positives. Judge each finding.
+- **Examples without `// Output:` are dead.** `go test` compiles but
+  never runs them, so the functions they alone call show as dead even
+  under `-test`.
+- **One run covers one configuration.** The result holds for one
+  GOOS/GOARCH/tags combination. Run once per platform of interest and
+  intersect the results.
+- **Libraries need a program.** With no main or test executable,
+  deadcode stops with `no main packages`. Analyze a program that uses
+  the library, or add `-test`.
