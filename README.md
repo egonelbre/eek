@@ -40,6 +40,12 @@ Skill for [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), t
 
 Skill for [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode), which finds unreachable functions via call-graph analysis. The tool itself is `go install golang.org/x/tools/cmd/deadcode@latest`.
 
+## General
+
+### [review.md](skills/review/review.md)
+
+Parallel code review: `/review N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/review 10 current branch`, `/review 6 ./feature/folder`.
+
 ## Install in Codex
 
 ```bash

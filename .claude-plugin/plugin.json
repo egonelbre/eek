@@ -14,6 +14,7 @@
 		"./skills/goda",
 		"./skills/go-performance",
 		"./skills/govulncheck",
-		"./skills/deadcode"
+		"./skills/deadcode",
+		"./skills/review"
 	]
 }

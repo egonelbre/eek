@@ -27,6 +27,7 @@ Skills:
   performance  guide for reading Go compiler diagnostics (-gcflags)
   govulncheck  guide for the govulncheck vulnerability scanner
   deadcode     guide for the deadcode unreachable-function finder
+  review       parallel code review with N workers (/review N [scope])
 
 With no skills listed, installs the default set: go gorelo.`
 
@@ -41,6 +42,7 @@ var selections = map[string]string{
 	"performance": "go-performance",
 	"govulncheck": "govulncheck",
 	"deadcode":    "deadcode",
+	"review":      "review",
 }
 
 var defaultSelection = []string{"go", "gorelo"}
