@@ -1,241 +1,524 @@
-# Go Conventions
+# go-conventions
 
-These rules assume Go 1.25 or newer. Respect the project's minimum Go version.
+Some rules name the Go release that added an API. Check the module's
+`go` directive and use an older equivalent when the module predates it.
 
-## Guiding Principle
+## Guiding principle
 
-When a rule below doesn't clearly apply, choose the option that takes the least mental effort to understand and change. The architecture skill, when installed, has the reasoning.
+- **Existing project conventions win.** Keep the JSON casing, test
+  libraries, router, logger, options style and layout the project or
+  an external schema already uses. Apply these rules to new code and
+  to code you are already changing.
+- **Optimize for the next reader.** When no rule fits, pick the option
+  that takes the least effort to understand and change. The
+  architecture skill covers the design trade-offs.
 
 ## Naming
 
-- **Acronym casing:** acronyms keep uniform case: `userID`, `parseURL`, `ServeHTTP`, `API`. Lowercase the whole acronym only when it starts an unexported name (`httpClient`, `urlPath`). Never `userId`, `Url`, `Http`.
-- **Receiver names:** one or two letters derived from the type name (`s` for `Service`, `ch` for `Channel`). Never `self`, `this`, or the full type name.
-- **Name length scales with scope.** `i` in a 3-line loop, `userCount` at package scope. Short-lived variables earn short names.
-- **Sentinel errors:** `ErrXxx`, as in `var ErrNotFound = errors.New("not found")`. Never `ErrorNotFound` or `errNotFound` for exported sentinels.
-- **Single-method interfaces** use method name + `-er`: `Reader`, `Stringer`, `Validator`.
-- **Enum types and values:** type is singular (`Role`, not `Roles`). Values are prefixed with the type name: `RoleAdmin`, `RoleViewer`.
-- **JSON field tags use `snake_case`:** `json:"user_id,omitzero"`. Use `omitzero` on optional fields. Unlike `omitempty`, it omits `time.Time{}` and zero structs. Use `-` to exclude fields from serialization.
-- **No `Get` prefix on getters.** `Counts()` not `GetCounts()`. Use `Compute`, `Fetch`, or `List` to signal expensive operations.
-- **Don't repeat the package name in exported symbols.** `widget.New()` not `widget.NewWidget()`. `db.Load()` not `db.LoadFromDatabase()`.
-- **Constants: MixedCaps, never `ALL_CAPS`.** `MaxRetries`, not `MAX_RETRIES`. Name by role, not value.
+- **Keep acronyms in uniform case.** `userID`, `parseURL`, `ServeHTTP`.
+  Lowercase the whole acronym only when it starts an unexported name
+  (`httpClient`). Never `userId`, `Url` or `Http`.
+- **Use one- or two-letter receiver names** derived from the type (`s`
+  for `Service`, `ch` for `Channel`). Never `self` or `this`.
+- **Scale name length with scope.** `i` in a 3-line loop, `userCount`
+  at package scope.
+- **Name exported sentinel errors `ErrXxx`**, as in
+  `var ErrNotFound = errors.New("not found")`.
+- **Name single-method interfaces after the method plus `-er`.**
+  `Reader`, `Stringer`, `Validator`.
+- **Prefix enum values with the type name.** The type is singular
+  (`Role`), the values are `RoleAdmin`, `RoleViewer`.
+- **Use `omitzero` for optional JSON fields** (Go 1.24). Unlike
+  `omitempty` it omits `time.Time{}` and zero structs, but it still
+  emits empty non-nil slices and maps. Combine both tags to omit
+  those too. Match the casing of the existing API or schema.
+- **Drop the `Get` prefix on getters.** `Counts()`, not `GetCounts()`.
+  Use `Compute`, `Fetch` or `List` to signal expensive work.
+- **Don't repeat the package name in exported symbols.** `widget.New()`,
+  not `widget.NewWidget()`.
+- **Write constants in MixedCaps**, never `ALL_CAPS`. Name them by role,
+  not value.
 
-## Package Structure
+## Packages
 
-- **Feature-based grouping over classification.** No `models/`, `controllers/`, `views/`. Each package owns a complete slice of functionality. Ask: "when I change feature X, which files do I touch?" Those belong together.
-- **Root package defines vocabulary only:** core types, interfaces, constants. No implementation. But only promote an interface to root when multiple packages abstract over multiple implementations. One interface, one implementation → keep them together.
-- **Multiple implementations as sub-packages.** When one interface has several implementations, the parent names the concept and children name the variant: `store/inprocess/`, `store/remote/`, `store/storecache/`. Variants import the root interface, never each other. Decorators (caching, permissions, logging) are also sub-packages. They wrap the interface without knowing which implementation is inside.
-- **When two packages need each other**, they're either one package or they need a shared interface in a third. Don't fight the cycle with tricks.
-- **Registry pattern only for genuine pluggability:** a registry package defines `Register()`/`Lookup()` and nothing else; implementations call `Register()` in `init()`; `main` selects them via blank imports. Use sparingly; most projects don't need it.
-- **Don't create interfaces prematurely.** Start concrete. Extract an interface when a second consumer or test mock demands it.
-- **Define interfaces where consumed**, not where implemented.
-- **Accept interfaces, return structs.** Never return interfaces from constructors.
-- **Dependencies flow one direction:** cmd → features → framework → root types → utilities. No cycles. Cross-cutting packages (errors, logging, config) sit at the bottom and must never import domain packages.
-- **Name packages as singular nouns** describing contents: `user`, `blog`, `access`. Plural is fine when the plural is the domain term or the package operates on many of the thing (stdlib: `strings`, `slices`, `errors`). Never `utils`, `helpers`, `common`, `base`, `manager`.
-- **Helpers belong with the concept they serve.** A date formatter for invoices belongs in `invoice`. If a helper is genuinely cross-cutting, inline it at the call site first; extract only when at least two packages need it.
-- **Use `internal/` for compiler-enforced boundaries.** Packages under `internal/` cannot be imported from outside the parent tree. When adding a package to an application, default it to `internal/` and keep only the deliberate public surface outside. In an existing module, top-level placement is itself the author's declaration of a public API: external importers are invisible from inside the repo, so never conclude a package is private from the module's own import graph. Moving or renaming an existing top-level package breaks users you can't see. Raise it as a question, never apply it as a fix.
-- **Right-size:** describable in one sentence without "and." Below ~30K LOC total, fewer packages is better. Don't create a package for a single type. Three similar lines > premature abstraction.
+- **Group by feature.** A package that owns a feature beats `models/`,
+  `controllers/` and `views/`. Ask which files change together when
+  feature X changes, and keep them together. Keep a classification
+  layout where a framework expects it or the project is small.
+- **Put variants of one concept in sub-packages.** When an application
+  has several implementations of one interface, the parent package
+  holds the shared types and the interface, and children name the
+  variant (`store/inprocess`, `store/remote`). Variants import the
+  parent, never each other. A decorator (caching, logging) lives next
+  to the interface until it needs its own dependencies. Libraries can
+  keep API and implementation in one package, as `errgroup` and `cmp`
+  do.
+- **Break cycles by merging or by an interface in a third package.**
+  Two packages that need each other are one package or share an
+  interface. Don't hide the cycle with tricks.
+- **Use a registry only for real pluggability.** The registry package
+  defines `Register` and `Lookup` and nothing else. Implementations
+  register in `init()`, and `main` picks them with blank imports.
+- **Keep imports layered.** No cycles, and low-level packages (errors,
+  logging, config, utilities) never import domain packages.
+- **Name packages as singular nouns** for their contents, such as `user`,
+  `blog` and `access`. Plurals are fine when they are the domain term
+  (`strings`, `errors`). Never `utils`, `helpers`, `common`, `base` or
+  `manager`.
+- **Keep helpers with the concept they serve.** A date formatter for
+  invoices belongs in `invoice`.
+- **Default new application packages to `internal/`.** The compiler
+  stops imports from outside the parent tree. Keep only the deliberate
+  public surface outside it.
+- **Treat existing top-level packages as public API.** External
+  importers don't show up in the module's own import graph. Moving or
+  renaming such a package breaks users you can't see, so raise it as a
+  question instead of applying it as a fix.
+- **Prefer fewer, larger packages.** Below about 30K lines, fewer
+  packages are easier to work with. Don't create a package for a single
+  type.
 
-**Before creating a new package, check:**
-1. Can I describe it in one sentence without "and"?
-2. Does it have a clear, noun-based name?
-3. Does it depend only on packages below it in the hierarchy?
+Before creating a package, check these.
+
+1. Can you describe it in one sentence without "and"?
+2. Does it have a clear noun for a name?
+3. Does it import only lower-level packages?
 4. Would the code be harder to understand if it stayed where it is?
-5. Will at least two packages import it, or does it have multiple implementations?
+5. Will two packages import it, does it hold several implementations,
+   or does it own a complete feature?
 
-## Code Shape
+## Interfaces
 
-- **Return early, keep the happy path left.** Handle errors and edge cases immediately and return; no `else` block for the main logic. The happy path should never be indented.
-- **Make the zero value useful.** Design types so the zero value works without initialization (`sync.Mutex`, `bytes.Buffer`). A useful zero value eliminates constructor boilerplate. (Exception: enums reserve zero for a sentinel.)
+- **Start concrete.** Accept the narrowest type a function needs. Add an
+  interface when a second implementation, including a test fake,
+  exists, and define it in the package that consumes it.
+- **Return concrete types by default.** Return an interface when the
+  function picks the implementation at run time or hides it on purpose
+  (`sha256.New`, `store.Open(cfg)`).
+- **Keep interfaces as small as their consumers need.** Compose larger
+  ones from smaller pieces, but don't split a cohesive interface to hit
+  a method count.
+- **Check interface compliance at compile time** with
+  `var _ Interface = (*Type)(nil)`.
 
-## Modern Syntax
+## Code shape
+
+- **Return early.** Handle errors and edge cases first, so the main path
+  stays at the left margin. Drop the `else` after a `return`.
+- **Make the zero value useful** where the type allows it
+  (`sync.Mutex`, `bytes.Buffer`). Types with required dependencies need
+  a constructor.
+- **Extract at the third copy.** Two similar snippets cost less than the
+  wrong abstraction. This applies to helpers, packages and generics.
+
+## Modern syntax and library
 
 - **`for i := range 10`** over `for i := 0; i < 10; i++`.
-- **Check how a loop declares its variables.** In Go 1.22 and later, `for _, x := range xs` gives each iteration its own `x`. With `for _, x = range xs`, closures share the existing variable. Capture its value before launching a goroutine.
-- **`any`** over `interface{}`.
+- **Check how a loop declares its variables.** Since Go 1.22,
+  `for _, x := range xs` gives each iteration its own `x`. With
+  `for _, x = range xs`, closures share the existing variable. Capture
+  its value before starting a goroutine.
 - **`//go:build linux || darwin`**, never the old `// +build` form.
-- **`min`/`max` builtins** over hand-rolled helpers.
-- **Tool dependencies via `go get -tool` + `go tool x`**, never a `tools.go` with blank imports.
-
-## Modern Standard Library
-
-- **Reach for `slices`/`maps` before writing a helper.** Never `sort.Slice` when `slices.Sort`/`SortFunc` works; sorted keys are `slices.Sorted(maps.Keys(m))`.
-- **`cmp.Or(a, b, ...)`** returns the first non-zero value. It replaces `if cfg.Timeout == 0 { cfg.Timeout = ... }` default-value boilerplate.
-- **`math/rand/v2`**, never the old `math/rand`. It is auto-seeded, with `rand.IntN`, generic `rand.N`.
-- **Never invent a `Next()/HasNext()` iterator type.** Expose sequences as `iter.Seq[T]`/`iter.Seq2[K, V]`; callers use plain `range`.
+- **`min` and `max` builtins** over hand-written helpers.
+- **Track tools with `go get -tool` and run them with `go tool x`**
+  (Go 1.24), not a `tools.go` with blank imports.
+- **Reach for `slices` and `maps` before writing a helper.** Use
+  `slices.Sort` or `slices.SortFunc` over `sort.Slice`. Sorted keys are
+  `slices.Sorted(maps.Keys(m))`.
+- **`cmp.Or(a, b, ...)`** returns the first non-zero value. It replaces
+  `if cfg.Timeout == 0 { cfg.Timeout = ... }` default boilerplate.
+- **`math/rand/v2`** over `math/rand`. It seeds itself and has
+  `rand.IntN` and generic `rand.N`.
+- **Expose sequences as `iter.Seq[T]` or `iter.Seq2[K, V]`**, never a
+  custom `Next`/`HasNext` type. For sequences that can fail, yield
+  `iter.Seq2[T, error]` or use a `Scan`/`Err` pair like `bufio.Scanner`.
 
 ## Generics
 
-- **Generics eliminate duplicated algorithms, not create type hierarchies.** Same algorithm over multiple concrete types → generics. Polymorphism → interfaces.
-- **Never generic repositories/services** (`Repository[T any]` is Java). Write a concrete interface for what you actually need.
-- **Start concrete; generify at the third duplication.**
-- **`comparable`** for map keys/equality, **`cmp.Ordered`** for `<`/`>`. Never `any` as a constraint meaning "type unknown."
+- **Use generics for one algorithm over several types**, not for type
+  hierarchies. Polymorphism belongs to interfaces.
+- **No generic repositories or services.** `Repository[T any]` is Java.
+  Write a concrete interface for what you need.
+- **Pick the narrowest constraint.** `comparable` for map keys and
+  `==`, `cmp.Ordered` for `<` and `>`. Use `any` only when the code
+  doesn't operate on the value.
 
 ## Construction
 
-- **Functional options** for constructors with optional config. Return `error` from options when validation can fail.
-- **Avoid `init()`.** Use explicit constructors. `init()` is acceptable only for driver/codec registration.
-- **Enums: reserve zero for a sentinel.** Define `Unknown`/`Invalid` at 0 so uninitialized values are visibly invalid; real values start at 1. When stored in a database, use explicit numbers, because `iota` values shift when reordering. Implement `String()` and `MarshalJSON`/`UnmarshalJSON` on enums that appear in API responses or logs; otherwise they serialize as integers.
-- **Explicit over implicit.** Dependencies visible in signatures, not globals.
-- **Make illegal states unrepresentable** with types: a validated `Email` struct over raw `string`.
-- **Nil slices over empty slices.** Prefer `var s []T` over `s := []T{}`. Use `len(s)` to check emptiness, not `s == nil`. Exception: in JSON API responses, nil serializes as `null` and empty as `[]`, so choose deliberately.
-- **Avoid `bool` parameters.** `func Start(dryRun bool, verbose bool)` is unreadable at call sites. Use named types, constants, or functional options.
-- **Verify interface compliance at compile time:** `var _ Interface = (*Type)(nil)`.
-- **Keep interfaces small (1–3 methods).** Compose larger ones from small pieces.
-- **Compile regexps once** at package level with `regexp.MustCompile`, not per call.
-- **`time.Duration` for durations**, never `int` seconds or milliseconds. Store and compare times in UTC; serialize as RFC 3339.
-- **Pointer receivers** when method mutates, struct is large, or has sync types. Be consistent across all methods of a type.
-- **Prefer stdlib over third-party.** If stdlib can do it in under 100 lines, write it yourself. Don't import a library for what `strings`, `slices`, `net/http`, or `encoding/json` already provide.
+- **Use a config struct for optional settings.** Switch to functional
+  options when a public constructor has many independent optional
+  settings. Return `error` from options that validate.
+- **Avoid `init()`.** Use explicit constructors. `init()` is fine for
+  driver and codec registration.
+- **Give the enum zero value a meaning.** Reserve 0 for `Unknown` when
+  an unset value must be caught. Let 0 be the default when there is a
+  natural one, as `slog.LevelInfo` is. Number values explicitly when
+  they are stored, because reordering an `iota` list renumbers them.
+  Implement `String()`, and `MarshalText`/`UnmarshalText` for enums in
+  JSON or logs. Otherwise they serialize as integers.
+- **Pass dependencies explicitly.** Loggers, database handles and
+  clocks go in parameters or fields. Package-level variables are fine
+  for values set once at startup, such as regexps compiled with
+  `regexp.MustCompile`.
+- **Make illegal states unrepresentable.** Use `type Email string`
+  returned by `ParseEmail`, so functions that take an `Email` skip
+  validation.
+- **Prefer nil slices.** `var s []T` over `s := []T{}`, and `len(s) == 0`
+  over `s == nil`. In JSON, nil encodes as `null` and empty as `[]`, so
+  choose deliberately in API responses.
+- **Avoid `bool` parameters.** `Start(true, false)` is unreadable at the
+  call site. Use named types or constants.
+- **Use `time.Duration` for durations**, never `int` seconds. Compare
+  instants with `Before`, `After` and `Equal`, because `==` also
+  compares the location and monotonic reading. Store instants in UTC
+  and serialize them as RFC 3339. Store future civil times, such as a
+  meeting at 9:00 in Tallinn, with their location.
+- **Use pointer receivers** when a method mutates, the struct is large,
+  or it holds sync types. Copying a `Mutex`, `WaitGroup` or `Once`
+  breaks it. Use the same receiver kind for all methods of a type.
+- **Prefer the standard library and existing dependencies.** Don't add a
+  module for what a few lines over `strings`, `slices` or `net/http`
+  do. Keep vetted libraries for security and parsing code.
 
-## Error Handling
+## Errors
 
-- **Never discard errors with `_`.** Always check, or explicitly document why ignoring is safe.
-- **Single handling rule:** log or return, never both.
-- **Pick the error kind deliberately:** sentinel (`var ErrX = errors.New(...)`) when callers match a condition; custom type implementing `Unwrap() error` when callers extract structured data; plain `fmt.Errorf` otherwise.
-- **Wrap at each layer:** `fmt.Errorf("getting user: %w", err)`. Default to `%w`. At public API boundaries, consider whether to use `%v` instead, since `%w` makes the wrapped error type part of your public API.
-- **Wrapping must add new information.** If the underlying error already says `open settings.txt: no such file`, don't wrap with `"could not open settings.txt"`. Add context the caller doesn't have. Never wrap with only `"failed to X"`, which restates the error without adding value.
-- **Use `errors.Is`/`errors.As`**, never `==` or type assertion on wrapped errors.
-- **`errors.Join`** to combine independent errors (e.g., accumulated validation failures). The result works with `errors.Is`/`errors.As`.
-- **Use `%q` for strings** in error messages and logs. It handles empty strings and control characters cleanly.
-- **Low-cardinality error messages.** Don't interpolate IDs/paths into error strings; attach them as `slog` attributes at the log site.
-- **Error strings lowercase**, no trailing punctuation.
-- **Panic only for bugs:** violated invariants, `Must*` at init time. Never for expected failures.
-- **Recover at goroutine boundaries.** `recover()` only works in the goroutine where deferred.
+- **Never discard errors with `_`.** Check them, or comment why ignoring
+  is safe, as with `Close` on a file opened for reading.
+- **Log or return, never both.** The top of the call chain (`main`, a
+  request handler, a worker loop) logs or prints the error once.
+- **Pick the error kind for the caller.** Use a sentinel
+  (`var ErrX = errors.New(...)`) when callers match a condition. Use a
+  custom type implementing `Error() string` when callers need
+  structured data, and add `Unwrap() error` when it wraps a cause. Use
+  `fmt.Errorf` otherwise.
+- **Wrap when the layer adds context.**
+  `fmt.Errorf("load user %q: %w", id, err)`. If the error already
+  says `open settings.txt: no such file`, return it as is. Never wrap
+  with only "failed to X".
+- **Default to `%w`.** At a public API boundary, use `%v` unless callers
+  must match the wrapped error, because `%w` makes it part of your API.
+- **Match with `errors.Is` and `errors.AsType`** (Go 1.26, `errors.As`
+  before), never `==` or a type assertion on wrapped errors.
+- **`errors.Join`** combines independent errors, such as validation
+  failures. `errors.Is` and `errors.AsType` see each of them.
+- **Use `%q` for strings** in errors and logs, so empty strings and
+  control characters stay visible.
+- **Keep the identifying value in the error.** Libraries and CLIs put
+  the file name or key in the message, because the caller may only
+  print it. Services that group errors by message for metrics keep the
+  message fixed and attach IDs as `slog` attributes at the log site.
+- **Panic only for bugs**, such as violated invariants or `Must*` at
+  startup. Never for expected failures.
+- **Recover only at the top of a request or worker goroutine** that
+  turns a panic into an error. `recover` sees only panics in its own
+  goroutine. Adding it to every goroutine hides bugs.
 
 ## HTTP
 
-- **Use the stdlib router.** `http.ServeMux` handles method-scoped patterns (`mux.HandleFunc("GET /users", ...)`), path parameters (`"GET /users/{id}"` via `r.PathValue("id")`), and wildcards (`"GET /files/{path...}"`). Don't add chi/gorilla for method + path routing; reach for them only for named route generation or regex constraints.
-- **Middleware is just a function:** `func(http.Handler) http.Handler`, composed by wrapping; the outermost runs first. Never import a middleware framework for what function composition already does.
-- **Set `http.Server` timeouts explicitly:** `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`. The zero-value server never times out; slow clients hold connections forever. `http.DefaultClient` has no timeout either; construct clients with one.
-- **Graceful shutdown for every server.** Use `signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)`. Run `ListenAndServe` in a goroutine that reports errors on a channel. On cancellation, give `srv.Shutdown` a fresh timeout context and wait for it to return. Signal SSE handlers separately or derive their request contexts from the shutdown signal via `Server.BaseContext`. Shutdown leaves active requests running and ignores hijacked WebSockets. Notify and drain those connections separately.
-
-## Resource Management
-
-- **`defer Close()` immediately** after opening.
-- **Timeout every external call** with `context.WithTimeout`.
-- **Limit everything:** pool sizes, queue depths, buffers. Unbounded resources grow until crash.
-- **Stream large datasets.** Return `iter.Seq2[T, error]` or write directly to the response. When iterating over `sql.Rows`, defer `rows.Close()` and return immediately if `yield` returns false. After `Next` returns false, yield any non-nil `rows.Err()`.
-- **Stay in one string type.** Converting between `string` and `[]byte` can allocate, though the compiler elides some copies. Use `strings.Builder` for repeated concatenation and `utf8.RuneCountInString` to count code points.
-- **`runtime.AddCleanup` over `runtime.SetFinalizer`.** It allows multiple cleanups per object, no resurrection risk, works with cycles.
-- **`defer f.Close()` without checking the error is fine for reads.** For writable files, check the `Close()` error; it can carry the final write failure.
-- **Retry via reusable helper** returning `iter.Seq[int]`, not inline retry loops:
+- **Use the stdlib router.** `http.ServeMux` handles methods
+  (`"GET /users"`), path parameters (`"GET /users/{id}"` with
+  `r.PathValue("id")`) and wildcards (`"GET /files/{path...}"`). Reach
+  for chi or gorilla only for named routes or regex constraints.
+- **Write middleware as `func(http.Handler) http.Handler`** and compose
+  by wrapping. The outermost runs first.
+- **Set `http.Server` timeouts.** The zero value never times out, so
+  slow clients hold connections forever. Set `ReadHeaderTimeout`,
+  `ReadTimeout` and `IdleTimeout`. Set `WriteTimeout` too unless the
+  server streams (SSE, large downloads). Then leave it zero and set
+  per-request deadlines with `SetWriteDeadline` on
+  `http.NewResponseController(w)`.
+- **Shut every server down gracefully.** `Shutdown` closes the
+  listeners and idle connections, then waits for active requests until
+  its context expires. `ListenAndServe` returns `http.ErrServerClosed`
+  after a clean shutdown.
 
 ```go
-func Retry(ctx context.Context, maxAttempts int, backoff func(int) time.Duration) iter.Seq[int] {
-    return func(yield func(int) bool) {
-        for attempt := range maxAttempts {
-            if ctx.Err() != nil { return }
-            if !yield(attempt) { return }
-            if attempt < maxAttempts-1 {
-                select {
-                case <-time.After(backoff(attempt)):
-                case <-ctx.Done(): return
-                }
-            }
-        }
-    }
+func serve(ctx context.Context, srv *http.Server) error {
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	g, ctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		err := srv.ListenAndServe()
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	})
+	g.Go(func() error {
+		<-ctx.Done()
+		stop() // a second signal kills the process
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		return srv.Shutdown(ctx)
+	})
+	return g.Wait()
 }
 ```
 
-Callers must check `ctx.Err()` after the loop, because cancellation can exit the loop before the first attempt, leaving `err == nil`.
+- **Close long-lived connections yourself.** `Shutdown` doesn't wait for
+  hijacked connections such as WebSockets, and an SSE stream keeps its
+  request active until the timeout. Use `srv.RegisterOnShutdown` to tell
+  those handlers to finish. Don't derive request contexts from the
+  signal through `BaseContext`, because that cancels every in-flight
+  request on the first signal.
+
+## Resources
+
+- **`defer Close()` right after a successful open.** For files you
+  write, check the `Close` error, because it can carry the final write
+  failure. Call `Close` explicitly or join its error into a named
+  result in the deferred function.
+- **Time out every external call** with `context.WithTimeout`.
+  `http.DefaultClient` has no timeout, so construct clients with one.
+- **Bound queues, pools and buffers**, and limit reads from untrusted
+  sources with `http.MaxBytesReader` or `io.LimitReader`.
+- **Stream large datasets.** Return `iter.Seq2[T, error]` or write to
+  the response directly. When iterating `sql.Rows`, defer `rows.Close()`
+  and return as soon as `yield` returns false. After `Next` returns
+  false, yield any non-nil `rows.Err()`.
+- **In hot paths, stay in one string type.** Converting between
+  `string` and `[]byte` can allocate. Use `strings.Builder` for
+  repeated concatenation and `utf8.RuneCountInString` to count code
+  points.
+- **`runtime.AddCleanup` over `runtime.SetFinalizer`.** It allows
+  several cleanups per object and works with cycles. The cleanup never
+  runs if `ptr` is reachable from the cleanup function or its argument.
+- **Retry through a helper** that yields attempts, not inline loops.
+
+```go
+// Retry yields attempt numbers and waits backoff(attempt) between them.
+// It makes at least one attempt and stops early when ctx is done.
+func Retry(ctx context.Context, maxAttempts int, backoff func(attempt int) time.Duration) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for attempt := range max(maxAttempts, 1) {
+			if attempt > 0 {
+				select {
+				case <-time.After(backoff(attempt - 1)):
+				case <-ctx.Done():
+					return
+				}
+			}
+			if ctx.Err() != nil || !yield(attempt) {
+				return
+			}
+		}
+	}
+}
+```
+
+The caller returns on success and reports the last error, or the
+context error when cancellation stopped the loop before any attempt.
+
+```go
+var err error
+for range Retry(ctx, 3, backoff) {
+	err = send(ctx, msg)
+	if err == nil {
+		return nil
+	}
+}
+return cmp.Or(err, ctx.Err())
+```
 
 ## Context
 
-- **Propagate the same context** through the entire call chain. Never create `context.Background()` mid-request.
-- **`defer cancel()` immediately** after every `context.WithTimeout`/`WithCancel`/`WithDeadline`. No exceptions.
-- **Never store a `context.Context` in a struct.** Pass it as the first parameter, named `ctx`.
-- **Never pass a nil context.** Use `context.TODO()` where plumbing isn't done yet.
-- **Always use `*Context` variants:** `QueryContext`, `ExecContext`, `http.NewRequestWithContext`.
-- **`context.WithoutCancel`** for background work that must outlive the request (audit logs, async tasks).
-- **Context values only for request-scoped metadata** (trace ID, user ID). Never for function parameters, config, or dependencies. Use unexported key types.
+- **Propagate the same context** through the call chain. Never create
+  `context.Background()` mid-request.
+- **Call `cancel` on every path.** Defer it right after
+  `context.WithTimeout`, `WithCancel` or `WithDeadline`, unless you hand
+  it to an owner by returning it or storing it with the worker it
+  stops.
+- **Pass the context as the first parameter, named `ctx`.** Never store
+  it in a struct, and never pass nil. Use `context.TODO()` where the
+  plumbing isn't done.
+- **Use the `*Context` variants.** `QueryContext`, `ExecContext`,
+  `http.NewRequestWithContext`.
+- **Use `context.WithoutCancel` for work that outlives the request**,
+  such as audit logs. Give it its own timeout and start it in a group
+  that the server waits for on shutdown.
+- **Keep context values for request-scoped metadata** (trace ID, user
+  ID). Never for parameters, config or dependencies. Use unexported key
+  types.
 
 ## Concurrency
 
-- **Default to no concurrency.** A synchronous call chain is easier to debug, test, and reason about. Add concurrency only when there is a measured need.
-- **Build concurrency utilities; keep domain logic free of raw primitives.** Business logic should never directly use `go func()`, `make(chan)`, or `sync.WaitGroup`. Wrap these in purpose-built helpers. Preference order:
-  1. No concurrency
-  2. `golang.org/x/sync/errgroup`, `sync.Once`
-  3. Custom concurrency primitives (limiter, fence, context-aware sleep)
-  4. `sync.Mutex`
-  5. `select`, `chan`, `go`: only inside primitive implementations
-- **Start goroutines in the caller, not the callee.** Constructors and functions should not secretly spawn goroutines. The caller who writes `go` owns the lifecycle.
-- **Signal channels use `chan struct{}`**, broadcast via `close(done)`. Never `chan bool`.
-- **Every goroutine must have a known shutdown path.** A `go` statement without a corresponding wait mechanism is a bug: unclear close timing, panics on closed resources, undetectable hangs. Use `errgroup.Group` over raw `sync.WaitGroup`. It pairs Add/Done automatically, propagates the first error, and supports `SetLimit()`.
-- **Use `g.Go(...)` over `Add`/`Done`.** `errgroup.Group.Go(func() error { ... })` and `sync.WaitGroup.Go(func() { ... })` eliminate Add/Done mispairing bugs.
-- **Prefer limiters over worker pools.** Instead of N goroutines pulling from a channel, spawn freely but cap max-concurrent via a semaphore/limiter. Better stack traces, lower idle cost.
-- **Replace polling with notifications.** Sleep-check loops waste resources. Use a fence/barrier pattern: `sync.Once` + closed channel signals readiness without polling. Exception: external APIs you don't control.
-- **Avoid `sync.RWMutex`** unless benchmarks prove it helps. Reader lock acquisition mutates internal state, causing cache contention that often makes it slower than plain `sync.Mutex`.
-- **Place a mutex directly above the fields it guards** with a comment indicating the relationship.
-- **Label work in CPU and goroutine profiles.** Use `pprof.Do(ctx, pprof.Labels("task", name), fn)` to apply labels while `fn` runs. Goroutines started inside `fn` inherit the labels.
-- **Typed atomics:** `var n atomic.Int64; n.Add(1)`, never the function-based `atomic.AddInt64(&n, 1)` API. Also `atomic.Bool`, `atomic.Pointer[T]`.
+- **Default to no concurrency.** A synchronous call chain is easier to
+  debug and test. Add concurrency for a measured need.
+- **Tie every goroutine start to a wait.** Start goroutines with
+  `errgroup.Group.Go` or `sync.WaitGroup.Go` (Go 1.25) and wait for them
+  in the same function, or in the `Close` of the type that started
+  them. A bare `go` with no matching wait leaves close timing unclear,
+  panics on closed resources and hides hangs. Use `errgroup` when tasks
+  return errors, need cancellation or need a limit. With an older
+  `WaitGroup`, call `Add` before `go`, never inside the goroutine.
+- **The caller owns the lifecycle.** Constructors and functions don't
+  start goroutines that outlive the call. A type with background work
+  exposes a blocking `Run(ctx)` or a `Close` that stops and waits.
+- **Reach for the simplest tool first.** In order, use
+  1. no concurrency,
+  2. `errgroup`, `sync.WaitGroup.Go` and `sync.Once`,
+  3. `sync.Mutex`,
+  4. small purpose-built helpers, such as a limiter, a fence or a
+     context-aware sleep.
+
+  Keep raw `go`, `chan` and `select` inside those helpers instead of
+  spreading them through domain code.
+- **Acquire a slot before starting the goroutine.** Cap concurrency
+  with `errgroup.Group.SetLimit`, whose `Go` blocks until a slot frees,
+  instead of a worker pool reading a channel. Acquiring inside the
+  goroutine still creates one goroutine per item.
+- **Signal with `chan struct{}`** and broadcast with `close(done)`.
+  Never `chan bool`.
+- **Replace polling with notifications.** A `sync.Once` closing a
+  channel signals readiness without sleep-check loops. Poll only
+  external systems you don't control.
+- **Start with `sync.Mutex`.** Switch to `sync.RWMutex` when a benchmark
+  shows it helps, typically with long read sections and rare writes.
+  With short sections its reader bookkeeping often makes it slower.
+- **Place a mutex directly above the fields it guards**, with a comment
+  saying so.
+- **Label work when profiles mix many kinds of it.**
+  `pprof.Do(ctx, pprof.Labels("task", name), fn)` labels CPU and
+  goroutine samples while `fn` runs, including goroutines it starts.
+- **Use typed atomics.** `var n atomic.Int64; n.Add(1)`, never
+  `atomic.AddInt64(&n, 1)`. Also `atomic.Bool`, `atomic.Pointer[T]`.
 
 ## Logging
 
-- **Use `log/slog`** with key-value attributes. Not `log.Printf`, not `fmt.Println`, and no third-party loggers (zap, logrus) unless the project already uses one.
-- **No `fmt.Sprintf` in log messages.** Static message plus attributes: `slog.Info("order processed", "order_id", id)`.
-- **Log at the right level; don't default everything to Info.** `Debug`: internal state, high volume (cache miss). `Info`: lifecycle events (server started). `Warn`: recoverable problems (retrying). `Error`: needs attention.
-- **Pass `*slog.Logger` as a dependency**, not a package-level global beyond `main`. `slog.With("request_id", id)` for request-scoped fields; `slog.Group` for related fields.
+- **Use `log/slog`** with key-value attributes, not `log.Printf` or
+  `fmt.Println`.
+- **Keep log messages static.** Write
+  `logger.Info("order processed", "order_id", id)`, not `fmt.Sprintf`
+  in the message.
+- **Pass a `*slog.Logger` as a dependency.** Add request-scoped fields
+  with `logger.With("request_id", id)` and related fields with
+  `slog.Group`.
 
-## Common Traps
+## Common traps
 
-- **Typed nil in interface:** `var e *MyError; return e` yields a non-nil `error`. Return literal `nil`.
-- **Nil maps panic on write.** Initialize them before assigning entries. Lookups on nil maps and ranges over nil maps or slices are safe. You can append to a nil slice, but indexing it panics.
-- **Slice aliasing.** Use `slices.Clone(s)` for a shallow copy. `s[:len(s):len(s)]` shares existing elements and forces a new backing array only when an append grows the slice.
-- **Shadowing with `:=`:** `result, err := f()` inside a block creates a new `err`, silently breaking outer error handling.
-- **`defer` in a loop** runs at function exit, accumulating resources. Extract the loop body into a function. Defer arguments are evaluated at `defer` time, not at call time.
-- **Integer conversions truncate silently.** Bounds-check before narrowing (`math.MaxInt32`). Compare floats with an epsilon, never `==`. Guard against division by zero.
-- **Type assertions: always comma-ok.** `v, ok := x.(T)`; the bare form panics.
-- **Synchronize map writes.** Concurrent reads are safe when nobody writes. Unsynchronized access involving a write can race even when the runtime reports no fatal error.
-- **Never copy sync types** (`Mutex`, `WaitGroup`, `Once`). Use pointer receivers and pass by pointer.
-- **JSON:** numbers decode into `any` as `float64`; unexported fields are silently ignored with no error.
-- **`time.Time`: compare with `.Equal()`**, never `==`, which includes the monotonic clock reading.
-- **`os.Exit`/`log.Fatal` skip defers.** Return an error from a `run()` helper and exit only in `main`.
-- **`break` inside `select` doesn't exit the enclosing loop.** Use a labeled `break loop`.
-- **`return` after `http.Error()`.** Writing an error response doesn't stop the handler.
-- **`WaitGroup.Add` before launching the goroutine**, never inside it.
-- **`strings.Trim` strips character sets, not substrings.** Use `TrimPrefix`/`TrimSuffix`.
+- **Typed nil in an interface.** `var e *MyError; return e` yields a
+  non-nil `error`. Return literal `nil`.
+- **Nil maps panic on write.** Reads and ranges over nil maps and slices
+  are safe, and `append` works on a nil slice. Indexing a nil slice
+  panics.
+- **Slice aliasing.** `slices.Clone(s)` makes a shallow copy.
+  `s[:len(s):len(s)]` shares the elements and forces a new backing
+  array only when an append grows it.
+- **Shadowing with `:=`.** `result, err := f()` inside a block creates a
+  new `err` and leaves the outer one unchanged.
+- **`defer` in a loop** runs at function exit and piles up resources.
+  Move the loop body into a function. Deferred arguments are evaluated
+  at the `defer` statement.
+- **Integer conversions truncate silently.** Bounds-check before
+  narrowing. Compare floats from arithmetic with a tolerance. Guard
+  against division by zero.
+- **A bare type assertion panics on the wrong type.** Use
+  `v, ok := x.(T)` when the type can vary. Keep the bare form where a
+  wrong type is a bug.
+- **Synchronize map writes.** Concurrent reads are safe when nobody
+  writes. Any unsynchronized access involving a write is a race, even
+  when the runtime doesn't crash.
+- **`encoding/json` decodes loosely.** Numbers decode into `any` as
+  `float64` (use `Decoder.UseNumber`), unknown fields are ignored
+  (`DisallowUnknownFields`), keys match case-insensitively and
+  unexported fields are skipped.
+- **`os.Exit` and `log.Fatal` skip defers.** Return an error from a
+  `run()` helper and exit only in `main`.
+- **`break` inside `select` doesn't exit the loop.** Use a labeled
+  `break loop`.
+- **`http.Error` doesn't stop the handler.** `return` after it.
+- **`strings.Trim` strips character sets, not substrings.** Use
+  `TrimPrefix` and `TrimSuffix`.
 
 ## Debugging
 
-- **Check the failing code path first.** Go tracks source and compiler changes automatically. If an edit seems to have no effect, verify which file and call site ran. The build cache can miss changes to C libraries used through cgo. In that case, rebuild with `-a` or run `go clean -cache`.
+- **When an edit seems to have no effect, check which code ran.** The
+  `go` command rebuilds changed Go files, so look for the wrong file,
+  package or call site first. The build cache can miss changes to C
+  libraries used through cgo. Rebuild with `-a` or run
+  `go clean -cache`.
 
 ## Testing
 
-- **Name tests like bug reports.** `TestOrderService_Cancel_RefundsPartialShipment`, not `TestCancel` or `TestSuccess`. The name should tell you what broke without reading the body.
-- **Table-driven tests** with named subtests via `t.Run`. The loop body must be trivial (~10 lines, no branching). If you have `if tt.shouldX` conditionals, use separate subtests instead.
-- **Compare full structs** with `cmp.Diff` or `cmp.Equal` from `github.com/google/go-cmp/cmp`. The standard library's `cmp` package provides `cmp.Or` and ordering helpers.
-- **No assertion libraries.** No testify. Use `cmp` and standard `if` checks.
-- **Use `t.Cleanup()` over `defer`** for test resource teardown. It runs even after `t.FailNow()` and is scoped to the test, not the function.
-- **Mock interfaces, not concrete types.**
-- **Hand-written fakes over mock-generation tools.** Go's implicit interfaces make a manual fake a few lines; no mockgen/mockery. A fake with real (in-memory) behavior beats expectation-based mocks that just restate the implementation.
-- **Test observable behavior, not implementation details.** Tests must not depend on execution order.
-- **`t.Helper()` in test helpers** so failures report the caller's line; **`t.Parallel()`** for independent tests.
-- **Gate integration tests with a flag or environment variable** (skip via `t.Skip` when unset), not build tags, because tagged files are invisible to gopls and `go vet` by default.
-- **Keep unit tests fast (< 1ms).**
-- **`t.Context()`** instead of `context.Background()` in tests. It is canceled automatically when the test ends.
-- **`b.Loop()`** instead of the classic `for i := 0; i < b.N; i++` benchmark loop. It is more accurate and prevents the compiler optimizing the call away.
-- **Use `testing/synctest`** for fake time and `synctest.Wait()` for quiescence. Goroutine scheduling can still vary. Avoid sleeps as synchronization.
-- **Use `t.Chdir(dir)` only in sequential tests with no parallel ancestors.** It changes the working directory for the whole process and restores it during cleanup.
-- **Golden files in `testdata/`** for large inputs/outputs; `go test` ignores that directory.
-- **`go vet ./...` and `go test -race ./...` in CI.**
+- **Name tests after the behavior.**
+  `TestOrderService_Cancel_RefundsPartialShipment` or a subtest named
+  `refunds partial shipment`, not `TestCancel` or `TestSuccess`. The
+  name should say what broke.
+- **Write table-driven tests with `t.Run` subtests.** Keep the loop
+  body short. A `wantErr` check is fine. When cases need different
+  assertions, write separate tests.
+- **Compare structs with `cmp.Diff`** from `github.com/google/go-cmp/cmp`.
+  The standard library's `cmp` has only `cmp.Or` and ordering helpers.
+- **No assertion libraries** such as testify. Use `cmp` and plain `if`
+  checks.
+- **Use `t.Cleanup` for teardown in helpers** and for resources that
+  parallel subtests use. It runs after the test and all its subtests
+  finish, while `defer` runs when the function returns.
+- **Prefer real implementations or in-memory fakes.** Write fakes by
+  hand, without mockgen or mockery. Expectation-based mocks restate the
+  implementation. Don't add an interface only to mock it.
+- **Call `t.Helper()` in test helpers** so failures report the caller's
+  line.
+- **Call `t.Parallel()` in tests that touch no process state.** `t.Setenv`
+  and `t.Chdir` panic in parallel tests and their subtests.
+- **Gate integration tests with a flag or environment variable** and
+  `t.Skip`, not build tags. gopls and `go vet` skip tagged files by
+  default.
+- **Keep unit tests off the network, real sleeps and external
+  services.**
+- **Use `t.Context()`** instead of `context.Background()`. It is canceled
+  just before cleanup functions run, so cleanups that need a context
+  use `context.WithoutCancel(t.Context())`.
+- **Use `b.Loop()`** instead of `for i := 0; i < b.N; i++`. It keeps
+  setup out of the timing and stops the compiler from optimizing the
+  call away.
+- **Use `synctest.Test` for code that sleeps or uses timers** (Go 1.25).
+  Time is fake inside the bubble, and `synctest.Wait` returns once every
+  goroutine in it is blocked. Don't synchronize with real sleeps.
+- **Put golden files in `testdata/`**, which `go test` ignores as a
+  package.
+- **Run `go vet ./...` and `go test -race ./...` in CI.**
 
-## Commit Messages
+## Commit messages
 
-Follow [Go's conventions](https://go.dev/wiki/CommitMessage). If the project has its own convention (check `git log`), follow that instead.
+Follow [Go's conventions](https://go.dev/wiki/CommitMessage) unless
+`git log` shows the project uses its own.
 
-- **Subject: `affected/package: what the change does`.** Imperative mood completing "this change modifies the project to ...", lowercase after the colon, no trailing period, aim under ~72 characters. Example: `net/http: handle foo when bar`.
-- **Body explains the problem and why**, wrapped at ~72 characters. No Markdown.
-- **Issue references on their own line after the body:** `Fixes #12345` for complete fixes, `For #12345` when it doesn't close the issue. Not `Closes`/`Resolves`.
+- **Subject `package/path: what the change does`.** The part after the
+  colon completes "this change modifies the project to ...", starts
+  lowercase and has no trailing period. Keep it under about 72
+  characters, for example `net/http: handle foo when bar`.
+- **Explain the problem and why in the body.** Wrap it at about 72
+  columns. No Markdown.
+- **Put issue references after the body**, separated by a blank line.
+  `Fixes #12345` closes the issue, `For #12345` or `Updates #12345`
+  links it without closing. Don't use `Closes` or `Resolves`.
+- **No `Signed-off-by`, `Co-authored-by` or other attribution lines.**
 
 ## Security
 
-- **Parameterized SQL queries only.** Never concatenate user input. Allowlist column names for ORDER BY.
-- **`exec.Command` with separate args**, never `sh -c` with concatenated input.
-- **`html/template`** for HTML output, never raw string formatting.
-- **`crypto/rand`** for tokens/keys, never `math/rand`.
-- **AES-GCM for encryption** (authenticated), never ECB, never CBC alone.
-- **bcrypt or argon2id for passwords**, never MD5/SHA1/plain SHA-256.
-- **`crypto/subtle.ConstantTimeCompare`** for comparing secrets; `==` leaks timing.
-- **Confine file access with `os.Root`.** Open the base directory with `os.OpenRoot`, defer its close and use root-relative operations. A string prefix check can accept sibling directories and misses symlink traversal.
-- **Never hardcode secrets.** Load from environment or secret manager. `.gitignore` must exclude `.env`, `*.key`, `*.pem`.
-- **Never expose technical errors to users.** Generic messages; log details server-side.
-- **`govulncheck ./...` in CI** for known vulnerabilities in dependencies.
+- **Bind values with SQL placeholders.** Placeholders can't bind
+  identifiers, so allowlist column names for `ORDER BY`.
+- **Pass `exec.Command` arguments separately**, never through `sh -c`.
+  Put `--` before user-supplied arguments when the program supports it,
+  so a value like `-rf` isn't read as a flag.
+- **Generate tokens with `crypto/rand.Text()`** (Go 1.24) or other
+  `crypto/rand` functions, never `math/rand`.
+- **Encrypt with AES-GCM**, never ECB or CBC alone. Never reuse a nonce
+  with the same key. Use random 96-bit nonces only for a bounded number
+  of messages per key.
+- **Hash passwords with argon2id or bcrypt**, never MD5, SHA-1 or plain
+  SHA-256. bcrypt uses at most 72 bytes, and
+  `golang.org/x/crypto/bcrypt` rejects longer passwords.
+- **Compare secrets with `crypto/subtle.ConstantTimeCompare`.** `==`
+  leaks timing.
+- **Confine file access with `os.Root`.** Open the base directory with
+  `os.OpenRoot`, defer its close and use root-relative operations. A
+  string prefix check accepts sibling directories and misses symlinks.
+- **Never hardcode secrets.** Load them from the environment or a
+  secret manager, and keep `.env` and real keys out of version control.
+- **Show users messages they can act on.** A service returns a generic
+  message and logs the details. A CLI prints the full error, because
+  its user is the operator.
+- **Run `govulncheck ./...` in CI.**
