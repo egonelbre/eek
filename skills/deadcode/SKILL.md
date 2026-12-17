@@ -7,4 +7,6 @@ description: Find unreachable functions in Go programs with the deadcode CLI. Us
 
 Read [deadcode.md](deadcode.md) and let the call-graph analysis decide what is dead instead of grepping for callers.
 
-If `deadcode` is not on `PATH`, install it first: `go install golang.org/x/tools/cmd/deadcode@latest`
+If `deadcode` is missing from `PATH`, check `go env GOBIN` or, when empty,
+the first `go env GOPATH` entry's `bin` directory. Install only if missing
+with `go install golang.org/x/tools/cmd/deadcode@latest`. Run it by full path if needed.

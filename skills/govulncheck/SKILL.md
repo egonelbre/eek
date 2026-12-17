@@ -7,4 +7,6 @@ description: Scan Go code for known vulnerabilities with govulncheck. Use when a
 
 Read [govulncheck.md](govulncheck.md) and judge vulnerabilities by reachability, not by module version alone.
 
-If `govulncheck` is not on `PATH`, install it first: `go install golang.org/x/vuln/cmd/govulncheck@latest`
+If `govulncheck` is missing from `PATH`, check `go env GOBIN` or, when empty,
+the first `go env GOPATH` entry's `bin` directory. Install only if missing
+with `go install golang.org/x/vuln/cmd/govulncheck@latest`. Run it by full path if needed.

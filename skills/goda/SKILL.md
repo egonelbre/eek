@@ -7,4 +7,6 @@ description: Analyze Go dependencies with the goda CLI. Use when investigating w
 
 Read [goda.md](goda.md) and answer dependency questions with goda expressions instead of chasing imports by hand.
 
-If `goda` is not on `PATH`, install it first: `go install github.com/loov/goda@latest`
+If `goda` is missing from `PATH`, check `go env GOBIN` or, when empty,
+the first `go env GOPATH` entry's `bin` directory. Install only if missing
+with `go install github.com/loov/goda@latest`. Run it by full path if needed.

@@ -7,4 +7,6 @@ description: Refactor Go code with the gorelo CLI, which updates all references 
 
 Read [gorelo.md](gorelo.md) and drive the refactor with gorelo rules instead of hand-editing references.
 
-If `gorelo` is not on `PATH`, install it first: `go install github.com/loov/gorelo@latest`
+If `gorelo` is missing from `PATH`, check `go env GOBIN` or, when empty,
+the first `go env GOPATH` entry's `bin` directory. Install only if missing
+with `go install github.com/loov/gorelo@latest`. Run it by full path if needed.
