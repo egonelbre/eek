@@ -65,9 +65,9 @@ costs most, because nothing prompts the reader to check.
   to every reader and writer, give one module responsibility for the
   format. Independent clients and servers can share a protocol by
   design. Document that contract and check that both sides honor it.
-- **Don't split by execution order.** Reading, modifying and writing a
-  record happen at different times but all depend on its encoding. Put
-  them in the one module that owns the encoding.
+- **Don't split by execution order.** Put the reader and writer for a
+  record in the module that owns its encoding. Keep business rules
+  that modify the decoded record with the domain.
 - **Make interfaces somewhat general.** Offer the simplest interface
   that covers current needs. It is often the general one, even with a
   single caller. An editor buffer with `insert(pos, text)` and
@@ -112,11 +112,14 @@ record = decoderFor(header.version).decode(payload)
 ```
 
 Replace those calls with `record = readRecord(stream)`. The reader
-validates and decodes one record or returns an error. The caller still
-owns the stream and decides how to handle a corrupt record. Adding a
-version now changes the reader and its tests. If some callers only need
-metadata, add `readRecordInfo(stream)` to the same module so the header
-format stays in one place.
+validates and decodes one record. Adding a version now changes the
+reader and its tests. If some callers only need metadata, add
+`readRecordInfo(stream)` to the same module. It checks the length and
+checksum but skips decoding the payload.
+
+Both operations consume one whole record on success. The caller owns
+the stream and must stop reading it on error. A bad length can leave
+the payload unread, so the next byte might belong to the corrupt record.
 
 ## Write for the reader
 
