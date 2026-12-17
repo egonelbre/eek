@@ -1,12 +1,12 @@
 {
 	"name": "eek",
-	"description": "Egon Elbre's agent skills.",
+	"description": "LLM skills",
 	"owner": { "name": "Egon Elbre" },
 	"plugins": [
 		{
 			"name": "eek",
 			"source": "./",
-			"description": "The agent skills Egon Elbre uses."
+			"description": "LLM skills"
 		}
 	]
 }

@@ -1,7 +1,7 @@
 {
 	"name": "eek",
 	"version": "0.1.0",
-	"description": "The agent skills Egon Elbre uses.",
+	"description": "LLM skills",
 	"author": { "name": "Egon Elbre" },
 	"homepage": "https://github.com/egonelbre/go-skills",
 	"license": "Unlicense",

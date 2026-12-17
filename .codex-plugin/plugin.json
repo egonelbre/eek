@@ -1,7 +1,7 @@
 {
 	"name": "eek",
 	"version": "0.1.0",
-	"description": "The agent skills Egon Elbre uses.",
+	"description": "LLM skills",
 	"author": {
 		"name": "Egon Elbre",
 		"url": "https://github.com/egonelbre"
@@ -13,8 +13,8 @@
 	"skills": "./skills/",
 	"interface": {
 		"displayName": "eek",
-		"shortDescription": "Egon Elbre's agent skills",
-		"longDescription": "Egon Elbre's skills for software architecture and parallel code review, plus Go conventions and guides for refactoring, benchmarking, profiling, compiler diagnostics, dependency analysis, vulnerability scanning and dead-code detection.",
+		"shortDescription": "LLM skills",
+		"longDescription": "LLM skills",
 		"developerName": "Egon Elbre",
 		"category": "Developer Tools",
 		"capabilities": ["Instructions"],
