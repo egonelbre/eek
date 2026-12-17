@@ -1,7 +1,8 @@
 # go-conventions
 
-Some rules name the Go release that added an API. Check the module's
-`go` directive and use an older equivalent when the module predates it.
+This guide assumes Go 1.25 and marks APIs that need a later release.
+Check the module's `go` directive. For older modules, check even the
+unmarked APIs and use equivalents available in that release.
 
 ## Guiding principle
 
@@ -125,8 +126,9 @@ Before creating a package, check these.
 - **Reach for `slices` and `maps` before writing a helper.** Use
   `slices.Sort` or `slices.SortFunc` over `sort.Slice`. Sorted keys are
   `slices.Sorted(maps.Keys(m))`.
-- **`cmp.Or(a, b, ...)`** returns the first non-zero value. It replaces
-  `if cfg.Timeout == 0 { cfg.Timeout = ... }` default boilerplate.
+- **`cmp.Or(a, b, ...)`** returns the first non-zero value. Go evaluates
+  every argument, so keep the `if` when computing a default costs time
+  or has side effects.
 - **`math/rand/v2`** over `math/rand`. It seeds itself and has
   `rand.IntN` and generic `rand.N`.
 - **Expose sequences as `iter.Seq[T]` or `iter.Seq2[K, V]`**, never a
@@ -160,12 +162,15 @@ Before creating a package, check these.
   clocks go in parameters or fields. Package-level variables are fine
   for values set once at startup, such as regexps compiled with
   `regexp.MustCompile`.
-- **Make illegal states unrepresentable.** Use `type Email string`
-  returned by `ParseEmail`, so functions that take an `Email` skip
-  validation.
+- **Validate at the boundary.** Anyone can write `Email("bad")` if
+  `Email` is a string type. To control construction, give `Email` a
+  private field and route constructors and decoders through
+  `ParseEmail`. Let the zero value mean unset and reject it wherever
+  an address is required.
 - **Prefer nil slices.** `var s []T` over `s := []T{}`, and `len(s) == 0`
-  over `s == nil`. In JSON, nil encodes as `null` and empty as `[]`, so
-  choose deliberately in API responses.
+  over `s == nil`. In `encoding/json`, a nil slice encodes as `null`.
+  An empty non-nil slice encodes as `[]`, except that `[]byte{}`
+  encodes as `""`.
 - **Avoid `bool` parameters.** `Start(true, false)` is unreadable at the
   call site. Use named types or constants.
 - **Use `time.Duration` for durations**, never `int` seconds. Compare
@@ -197,8 +202,9 @@ Before creating a package, check these.
   with only "failed to X".
 - **Default to `%w`.** At a public API boundary, use `%v` unless callers
   must match the wrapped error, because `%w` makes it part of your API.
-- **Match with `errors.Is` and `errors.AsType`** (Go 1.26, `errors.As`
-  before), never `==` or a type assertion on wrapped errors.
+- **Match wrapped errors with `errors.Is` and `errors.AsType`** (Go 1.26).
+  Use `errors.As` on older versions and for target interfaces that
+  don't implement `error`, such as `interface{ Timeout() bool }`.
 - **`errors.Join`** combines independent errors, such as validation
   failures. `errors.Is` and `errors.AsType` see each of them.
 - **Use `%q` for strings** in errors and logs, so empty strings and
@@ -230,7 +236,8 @@ Before creating a package, check these.
 - **Shut every server down gracefully.** `Shutdown` closes the
   listeners and idle connections, then waits for active requests until
   its context expires. `ListenAndServe` returns `http.ErrServerClosed`
-  after a clean shutdown.
+  as soon as shutdown starts. Wait for `Shutdown` and check its error
+  before exiting.
 
 ```go
 func serve(ctx context.Context, srv *http.Server) error {
@@ -238,16 +245,22 @@ func serve(ctx context.Context, srv *http.Server) error {
 	defer stop()
 
 	g, ctx := errgroup.WithContext(ctx)
+	closed := make(chan struct{})
 	g.Go(func() error {
 		err := srv.ListenAndServe()
 		if errors.Is(err, http.ErrServerClosed) {
+			close(closed)
 			return nil
 		}
 		return err
 	})
 	g.Go(func() error {
-		<-ctx.Done()
-		stop() // a second signal kills the process
+		select {
+		case <-closed:
+			return nil
+		case <-ctx.Done():
+		}
+		stop() // unregister this handler so the default action can resume
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
 		return srv.Shutdown(ctx)
@@ -288,7 +301,7 @@ func serve(ctx context.Context, srv *http.Server) error {
 
 ```go
 // Retry yields attempt numbers and waits backoff(attempt) between them.
-// It makes at least one attempt and stops early when ctx is done.
+// It treats maxAttempts below one as one and stops when ctx is done.
 func Retry(ctx context.Context, maxAttempts int, backoff func(attempt int) time.Duration) iter.Seq[int] {
 	return func(yield func(int) bool) {
 		for attempt := range max(maxAttempts, 1) {
@@ -307,15 +320,17 @@ func Retry(ctx context.Context, maxAttempts int, backoff func(attempt int) time.
 }
 ```
 
-The caller returns on success and reports the last error, or the
-context error when cancellation stopped the loop before any attempt.
+Retry only transient failures of operations safe to repeat. If a
+receiver can accept a message and lose the acknowledgement, have it
+deduplicate by a stable message ID. Return the last error or, if no
+attempt ran, the context error.
 
 ```go
 var err error
 for range Retry(ctx, 3, backoff) {
 	err = send(ctx, msg)
-	if err == nil {
-		return nil
+	if err == nil || !retryable(err) {
+		return err
 	}
 }
 return cmp.Or(err, ctx.Err())
@@ -421,8 +436,9 @@ return cmp.Or(err, ctx.Err())
   when the runtime doesn't crash.
 - **`encoding/json` decodes loosely.** Numbers decode into `any` as
   `float64` (use `Decoder.UseNumber`), unknown fields are ignored
-  (`DisallowUnknownFields`), keys match case-insensitively and
-  unexported fields are skipped.
+  (`DisallowUnknownFields`) and keys match case-insensitively.
+  Decoding skips unexported fields but can set exported fields of an
+  unexported embedded struct. Tag the embedding `json:"-"` to skip it.
 - **`os.Exit` and `log.Fatal` skip defers.** Return an error from a
   `run()` helper and exit only in `main`.
 - **`break` inside `select` doesn't exit the loop.** Use a labeled
@@ -449,7 +465,8 @@ return cmp.Or(err, ctx.Err())
   body short. A `wantErr` check is fine. When cases need different
   assertions, write separate tests.
 - **Compare structs with `cmp.Diff`** from `github.com/google/go-cmp/cmp`.
-  The standard library's `cmp` has only `cmp.Or` and ordering helpers.
+  It panics on unexported fields unless a method or option handles
+  them. Compare public results or supply a `cmp.Comparer` for the type.
 - **No assertion libraries** such as testify. Use `cmp` and plain `if`
   checks.
 - **Use `t.Cleanup` for teardown in helpers** and for resources that
@@ -474,8 +491,10 @@ return cmp.Or(err, ctx.Err())
   setup out of the timing and stops the compiler from optimizing the
   call away.
 - **Use `synctest.Test` for code that sleeps or uses timers** (Go 1.25).
-  Time is fake inside the bubble, and `synctest.Wait` returns once every
-  goroutine in it is blocked. Don't synchronize with real sleeps.
+  Call `t.Run` and `t.Parallel` outside the bubble. Inside it, time is
+  fake and `synctest.Wait` waits for every other goroutine in the
+  bubble to block durably. A receive on a channel created inside the
+  bubble qualifies. Waiting for a mutex does not.
 - **Put golden files in `testdata/`**, which `go test` ignores as a
   package.
 - **Run `go vet ./...` and `go test -race ./...` in CI.**
@@ -506,13 +525,15 @@ Follow [Go's conventions](https://go.dev/wiki/CommitMessage) unless
 - **Generate tokens with `crypto/rand.Text()`** (Go 1.24) or other
   `crypto/rand` functions, never `math/rand`.
 - **Encrypt with AES-GCM**, never ECB or CBC alone. Never reuse a nonce
-  with the same key. Use random 96-bit nonces only for a bounded number
-  of messages per key.
+  with the same key. With random 96-bit nonces, encrypt at most
+  2^32 messages per key across all writers.
 - **Hash passwords with argon2id or bcrypt**, never MD5, SHA-1 or plain
-  SHA-256. bcrypt uses at most 72 bytes, and
-  `golang.org/x/crypto/bcrypt` rejects longer passwords.
-- **Compare secrets with `crypto/subtle.ConstantTimeCompare`.** `==`
-  leaks timing.
+  SHA-256. With `golang.org/x/crypto/bcrypt`, enforce the 72-byte
+  limit on both creation and verification. `GenerateFromPassword`
+  rejects longer inputs but `CompareHashAndPassword` skips that check.
+- **Compare fixed-length secrets with `crypto/subtle.ConstantTimeCompare`.**
+  It returns immediately for unequal lengths. For variable-length
+  tokens, compare fixed-length digests.
 - **Confine file access with `os.Root`.** Open the base directory with
   `os.OpenRoot`, defer its close and use root-relative operations. A
   string prefix check accepts sibling directories and misses symlinks.
