@@ -1,28 +1,36 @@
 # benchstat
 
-A CLI that computes statistical summaries and A/B comparisons of Go
-benchmarks. It reports medians with confidence intervals and flags
-which differences are statistically significant.
-
-For the effect on generated code rather than runtime, compare the
-binaries with ixdiff.
+For the effect on generated code rather than runtime, use the `ixdiff`
+skill.
 
 ## Workflow
 
-1. Choose a fixed sample count before benchmarking both versions.
-   Start with at least 10 runs per version, preferably 20.
+1. Pick the sample count before running anything. Use at least 10
+   runs per version, preferably 20. Fewer than 6 gives no confidence
+   interval.
+2. Build both versions as test binaries. Get the baseline from a
+   `git worktree` of the base commit, or with `git stash -u` (plain
+   `git stash` leaves new files in place). Run from the package
+   directory so benchmarks find their `testdata`.
 
    ```sh
-   go test -run='^$' -bench=. -benchmem -count=10 ./pkg > old.txt
-   # apply the change
-   go test -run='^$' -bench=. -benchmem -count=10 ./pkg > new.txt
+   git stash -u && { go test -c -o old.test; git stash pop; }
+   go test -c -o new.test
+   for i in $(seq 10); do
+       ./old.test -test.run='^$' -test.bench=. -test.benchmem >> old.txt
+       ./new.test -test.run='^$' -test.bench=. -test.benchmem >> new.txt
+   done
    ```
 
-2. Compare: `benchstat old.txt new.txt`
-   (label columns with `benchstat old=old.txt new=new.txt`).
-3. Read the verdict from the `vs base` column.
-4. Report the significant deltas and the geomean; a conclusion drawn
-   from a `~` row or a single run is not a result.
+   Alternating the runs spreads machine drift over both versions.
+   Running all of old and then all of new lines the drift up with the
+   change.
+3. Compare with `benchstat old.txt new.txt`. Name the columns with
+   `benchstat old=old.txt new=new.txt`, which also shortens paths
+   outside the working directory.
+4. Read the verdict from the `vs base` column.
+5. Report the significant deltas. A conclusion drawn from a `~` row,
+   the geomean alone, or a single run is not a result.
 
 ## Reading the output
 
@@ -34,38 +42,54 @@ Decode-8   3.066µ ± 0%   3.070µ ± 2%        ~ (p=0.446 n=10)
 geomean    2.295µ        2.090µ        -8.94%
 ```
 
-- `1.718µ ± 1%`: median and 95% confidence interval.
-- `vs base`: change relative to the first input file.
-- `~`: the data give insufficient evidence of a change (p ≥ 0.05
+- `1.718µ ± 1%` is the median and its 95% confidence interval. With
+  fewer than 6 samples the interval prints as `± ∞`.
+- `vs base` is the change relative to the first column, which is the
+  first file unless `-col` says otherwise.
+- `~` means the data give insufficient evidence of a change (p >= 0.05
   by default). Noise or too few samples can hide a real difference.
-- `geomean`: overall proportional change across all benchmarks.
-- Significant ≠ large: low-noise data flags tiny changes as
-  significant. Judge the percentage, not just the p-value.
-- `-benchmem` memory rows (`B/op`, `allocs/op`) get the same
-  treatment; `ns/op` displays normalized as `sec/op`.
+- `geomean` is the overall proportional change across all rows,
+  including `~` rows. It has no p-value.
+- Each unit (`sec/op`, `B/op`, `allocs/op`) gets its own table.
+  `ns/op` displays normalized as `sec/op`. The footnote
+  `all samples are equal` on a `~` row means no variation at all,
+  common for `allocs/op`.
+- A benchmark renamed between versions shows as two rows with one
+  empty column each, and benchstat does not compare them.
+- A separate single-column table per file, with no `vs base`, means
+  the files differ in a header line such as `pkg:` or `cpu:`. Add
+  `-ignore pkg` (or the differing key) to compare them.
 
 ## Flags
 
-- `-filter <query>`: restrict benchmarks: `key:value`,
-  `key:/regexp/`, `key:(a OR b)`, `-x` for NOT, spaces mean AND;
-  keys include `.name`, `.fullname`, `.unit`, `/subname`, file-level
-  config like `goos`. Example: `-filter '.unit:sec/op /format:json'`.
-- `-row`, `-col`, `-table <projection>`: reshape the report.
-  Defaults: rows `.fullname`, columns `.file`, tables `.config`.
-  Example: columns per sub-benchmark variant instead of per file:
-  `benchstat -row .name -col /gomaxprocs results.txt`.
-- `-ignore <keys>`: ignore variations in the listed keys when
-  grouping.
-- `-alpha α`: significance threshold (default 0.05).
+- `-filter <query>`: restrict benchmarks. Terms are `key:value`,
+  `key:/regexp/` or `key:(a OR b)`, `-` negates a term, and spaces mean
+  AND. Keys include `.name`, `.fullname`, `.unit`, `.file`, `/subname`
+  for sub-benchmark keys, and header keys like `goos`. Quote the whole
+  query, for example `-filter '.unit:sec/op /format:json'`.
+- `-row`, `-col`, `-table <projection>`: reshape the report. The
+  defaults are rows `.fullname`, columns `.file`, tables `.config`. To
+  compare sub-benchmark variants within one file, use
+  `benchstat -col /format -row .name new.txt`.
+- `-ignore <keys>`: ignore variations in the listed keys when grouping.
+- `-alpha <p>`: significance threshold (default 0.05).
+- `-confidence <level>`: confidence interval level (default 0.95).
 - `-format csv`: machine-readable output.
 
 ## Pitfalls
 
-- **Noise dominates careless runs.** Benchmark on an idle machine,
-  not on battery; thermal throttling and background load produce
-  phantom regressions.
-- **Never rerun until significant.** At α=0.05, ~5% of comparisons
-  go significant by chance; rerunning until one does is how false
-  results are manufactured. Pick the count up front and keep it.
-- **Comparisons need identical setups.** Same machine, same flags,
-  same count; only the change under test differs.
+- **Noise dominates careless runs.** Benchmark on an idle machine on
+  mains power. Thermal throttling and background load produce phantom
+  regressions.
+- **Never rerun until significant.** At alpha 0.05 about 5% of
+  unchanged benchmarks still come out significant. Rerunning until one
+  does manufactures a false result. Pick the count up front and keep
+  it.
+- **Many rows mean some false positives.** A table of 40 benchmarks
+  holds about 2 significant rows by chance alone. Treat a lone
+  significant row as a lead and confirm it with a fresh run at the same
+  count.
+- **Significant is not large.** Low-noise data flag tiny changes as
+  significant. Judge the percentage, not only the p-value.
+- **Comparisons need identical setups.** Use the same machine, flags
+  and count, so only the change under test differs.

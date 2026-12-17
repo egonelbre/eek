@@ -7,6 +7,7 @@ description: Compare Go benchmark results with the benchstat CLI. Use when runni
 
 Read [benchstat.md](benchstat.md) and compare benchmark runs with benchstat instead of eyeballing single-run numbers.
 
-If `benchstat` is missing from `PATH`, check `go env GOBIN` or, when empty,
-the first `go env GOPATH` entry's `bin` directory. Install only if missing
-with `go install golang.org/x/perf/cmd/benchstat@latest`. Run it by full path if needed.
+If `benchstat` is not on `PATH`, look for it in `go env GOBIN`, or in the
+`bin` directory of the first `go env GOPATH` entry when GOBIN is
+empty, and run it by full path. Install it only when it is in neither
+place, with `go install golang.org/x/perf/cmd/benchstat@latest`.
