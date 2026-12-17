@@ -1,10 +1,11 @@
 ---
 name: architecture
-description: Design or review software architecture. Use when choosing module boundaries, comparing interface designs, organizing code around likely changes, or deciding which architectural commitments a feature needs up front.
+description: Design trade-offs and their rationale. Use when structuring code or packages, designing interfaces, naming domain concepts, improving readability, scoping a feature into increments, or refactoring to reduce complexity. The go-conventions skill holds the concrete Go rules. Not for infrastructure or deployment topology.
 ---
 
 # architecture
 
 Read [architecture.md](architecture.md) and apply it to the decision at hand.
-For consequential choices, explain the trade-off and what would change
-the recommendation.
+For hard-to-reverse choices such as public APIs, persistent formats,
+protocols and ownership boundaries, explain the trade-off and what would
+change the recommendation.
