@@ -15,9 +15,8 @@ Code plugin, a Codex plugin, and a Go installer (`main.go`).
   `.codex-plugin/plugin.json` together whenever a skill is added,
   removed, renamed or changes behavior. Installed plugins stay on the old
   version until it changes.
-- `skills/gorelo/gorelo.md` follows the output of `gorelo skill`. Compare
-  the two when updating the guide, and keep the quoted globs and the
-  two-step refactoring example.
+- `skills/gorelo/gorelo.md` is a byte-for-byte copy of `gorelo skill`
+  output. Refresh it by rerunning the command; don't edit it by hand.
 - Run `go vet ./...` and `go test ./...`. The installer test uses a
   temporary directory so it leaves local skills alone.
 

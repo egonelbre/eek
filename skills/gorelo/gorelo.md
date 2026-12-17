@@ -1,8 +1,7 @@
 # gorelo
 
-A CLI for refactoring Go codebases. It rewrites references in
-the module across build constraints. Check the diff and build after
-each change.
+A CLI for refactoring Go codebases. Every rule updates all references
+in the module, across all build constraints.
 
 ## When to use gorelo
 
@@ -45,14 +44,16 @@ contains `->`, `<-`, `=`, `#`, or starts with `@`.
 - `Name` — bare; errors if ambiguous across packages.
 - `./pkg.Name` — qualified by relative package directory.
 - `github.com/x/y.Name` — qualified by full import path.
-- `file.go:Name` — qualified by source file (suffix match).
+- `file.go:Name` — qualified by source file (suffix match). Picks which
+  build-tag copy moves; a rename still renames every copy.
 - `Type.Method` — a method or field on a type.
 - `Type.Outer.Inner` — a nested anonymous struct field.
 - `./pkg.Type.Method` — the same behind a package source. A package
   directory with a dot in its name (`yaml.v3`) still resolves.
-- `./pkg.Type#Method` — only needed when a package exists at both
-  `./yaml` and `./yaml.v3`: `./yaml.v3.Node.Kind` then picks `./yaml`,
-  while `#` makes the last dot before it end the package path.
+- `./pkg.Type#Method` — only needed when `./yaml.v3.Node.Kind` is
+  reported as ambiguous, because `./yaml` defines `v3.Node.Kind` and
+  `./yaml.v3` defines `Node.Kind`. `#` makes the last dot before it end
+  the package path.
 
 Globs (`*`, `?`) are accepted in `coverage` entry specifiers, in the
 method part of `--for Type.Glob*`, and in `grep` patterns and specifiers.
@@ -78,6 +79,8 @@ OldName=NewName                      # rename in place
 OldName=NewName -> target.go         # rename and move
 Type.Field=NewField                  # rename a struct field
 Type.Method=NewMethod                # rename a method
+Func.w=writer                        # rename a parameter or local
+Type.Method.s=srv                    # rename a receiver, param or local
 Type.Outer.Inner=NewInner            # rename a nested anonymous field
 ```
 
@@ -89,6 +92,13 @@ fn=Type.Method -> server.go          # attach and move
 Type.Method=!                        # detach, keep the name
 Type.Method=!newFn                   # detach and rename
 Type.Method=! -> util.go             # detach and move
+```
+
+Remove (refused while references remain; a type takes its methods):
+
+```
+Helper=-                             # delete a declaration
+Type.Method=-                        # delete a method
 ```
 
 Move a whole file (preserves declaration order and doc comments; the
@@ -153,7 +163,7 @@ the whole module):
 gorelo grep 'ctx.Done()'             # anywhere in the module
 gorelo grep 'http.*Handler'          # '*' spans any text
 gorelo grep 'panic(|recover('        # '|' matches any alternative
-gorelo grep 'panic(' './pkg.*'       # only declarations in ./pkg
+gorelo grep 'panic(' ./pkg.*         # only declarations in ./pkg
 gorelo grep 'recover()' file.go      # only a file (suffix match)
 gorelo grep 'ctx' 'Handle*'          # only decls whose name matches
 gorelo grep 'recover()' 'DB.*'       # only methods of type DB
@@ -190,22 +200,12 @@ gorelo grep 'recover()' DB           # bare type name expands to DB.*
 
 ## Minimal example
 
-For a chained call like `newServer().cleanup()`, detach and rename the
-method first. Moving the constructor in the same pass can leave stale
-references even when `gorelo check` succeeds.
-
-```sh
-gorelo check 'Server.cleanup=!shutdown -> shutdown.go'
-gorelo apply 'Server.cleanup=!shutdown -> shutdown.go'
-go build ./...
 ```
+# move Server to its own package, exporting the constructor
+server/server.go <-
+    Server
+    newServer=New
 
-Once that builds, move the type and export the constructor.
-
-```sh
-gorelo check 'Server newServer=New -> server/server.go'
-gorelo apply 'Server newServer=New -> server/server.go'
-go build ./...
+# detach and rename a method
+Server.cleanup=! -> shutdown.go
 ```
-
-Check that the caller now uses `shutdown(server.New())`.
