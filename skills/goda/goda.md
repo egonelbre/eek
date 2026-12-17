@@ -8,13 +8,14 @@ ixdiff.
 
 ## Commands
 
-- `goda list <expr>`: list matching packages.
+- `goda list <expr>`: list matching packages. Add `-std` to show standard
+  library packages.
 - `goda tree <expr>`: dependency tree.
 - `goda graph <expr>`: dependency graph; `-type dot|mermaid|edges|graphml|tgf`
   (default dot: pipe to `dot -Tsvg -o graph.svg`), `-cluster -short`
   to group by folder, `-std` to include std packages.
 - `goda cut <expr>`: packages whose removal would remove the most
-  indirect dependencies, with size/line counts.
+  indirect dependencies, with source byte and Go line counts.
 - `goda weight <binary>`: binary size by symbol, summed per package.
 - `goda weight-diff <bin1> <bin2>`: compare symbol sizes across
   binaries.
@@ -25,7 +26,7 @@ Sets of packages combined with arithmetic:
 
 - `X + Y` union, `X - Y` difference, `shared(X, Y)` intersection.
 - `reach(X, Y)`: packages in X that reach a package in Y.
-- `incoming(X, Y)`: packages in X that directly import a package in Y.
+- `incoming(X, Y)`: direct importers of Y in X, including Y itself.
 - `deadcode(X)`: packages in X that reach something disabling dead
   code elimination (e.g. `reflect.Value.MethodByName`).
 
@@ -44,17 +45,17 @@ Build configuration wrappers: `test=1(X)`, `goos=linux(X)`,
 ## Recipes
 
 ```sh
-# why does my binary depend on this package?
-goda list 'reach(./...:all, github.com/some/dep)'
+# which packages lead from this command to the dependency?
+goda list -std 'reach(./cmd/app:all, github.com/some/dep)'
 
 # which of my packages import it directly?
-goda list 'incoming(./...:all, github.com/some/dep)'
+goda list -std 'incoming(./..., github.com/some/dep) - github.com/some/dep'
 
 # packages imported only by tests
-goda list './...:+test:all - ./...:all'
+goda list -std './...:+test:all - ./...:all'
 
 # packages imported on windows but not linux
-goda list 'goos=windows(./...:all) - goos=linux(./...:all)'
+goda list -std 'goos=windows(./...:all) - goos=linux(./...:all)'
 
 # graph of the module, rendered
 goda graph './...:mod' | dot -Tsvg -o graph.svg

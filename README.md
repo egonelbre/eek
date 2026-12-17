@@ -26,7 +26,7 @@ Skill for `go tool pprof`: collecting CPU/memory/goroutine profiles from benchma
 
 ### [goda.md](skills/goda/goda.md)
 
-Skill for [goda](https://github.com/loov/goda), a dependency analysis toolkit. Its package-expression language answers "why is X in my binary" and `weight`/`cut` break down binary size. The tool itself is `go install github.com/loov/goda@latest`.
+Skill for [goda](https://github.com/loov/goda), a dependency analysis toolkit. Use `reach` to trace dependencies, `cut` to estimate how much source a dependency brings in and `weight` to measure binary symbol sizes. The tool itself is `go install github.com/loov/goda@latest`.
 
 ### [go-performance.md](skills/go-performance/go-performance.md)
 
