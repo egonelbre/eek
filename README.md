@@ -52,6 +52,14 @@ Design and review software around the changes callers need. Decide what to build
 
 The invocation depends on the install path. Standalone skills use `/nreview N [scope]`, the Claude Code plugin uses `/eek:nreview N [scope]`, and Codex uses `$nreview N [scope]`.
 
+### [nfix.md](skills/nfix/nfix.md)
+
+`/nfix` fixes outstanding findings from the latest review. Workers use separate Git worktrees for independent fixes and add regression tests or other checks. One coordinator keeps history linear and folds fixes into the commits that introduced the bugs when those commits are still private and unpushed.
+
+Use the original finding numbers to change the plan. Try `/nfix but skip 3, in 2 keep the existing API` or `/nfix only 2 and 5 with 2 workers`.
+
+Use `/nfix` for a standalone install, `/eek:nfix` for the Claude Code plugin or `$eek:nfix` for the Codex plugin.
+
 ## Upgrading from go-skills
 
 The repository is still `egonelbre/go-skills`. The plugin and marketplace

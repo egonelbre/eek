@@ -31,6 +31,7 @@ Skills:
   govulncheck   guide for the govulncheck vulnerability scanner
   deadcode      guide for the deadcode unreachable-function finder
   nreview       parallel code review, run as /nreview N [scope]
+  nfix          fix review findings in parallel, run as /nfix [instructions]
   architecture  design guidance on value-first ordering, deep modules and readability
 
 With no skills listed, installs the default set: go gorelo architecture.
@@ -48,6 +49,7 @@ var selections = map[string]string{
 	"govulncheck":  "govulncheck",
 	"deadcode":     "deadcode",
 	"nreview":      "nreview",
+	"nfix":         "nfix",
 	"architecture": "architecture",
 }
 
