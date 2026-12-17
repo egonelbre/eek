@@ -20,16 +20,26 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		return string(data)
 	}
 
-	var claude struct{ Skills []string }
+	// Claude Code scans skills/ by default; Codex needs the directory named.
+	var claude struct {
+		Version string
+		Skills  any
+	}
 	if err := json.Unmarshal([]byte(read(".claude-plugin/plugin.json")), &claude); err != nil {
 		t.Fatal(err)
 	}
-	var codex struct{ Skills string }
+	if claude.Skills != nil {
+		t.Errorf("Claude manifest lists skills %v; it scans skills/ already", claude.Skills)
+	}
+	var codex struct{ Version, Skills string }
 	if err := json.Unmarshal([]byte(read(".codex-plugin/plugin.json")), &codex); err != nil {
 		t.Fatal(err)
 	}
 	if filepath.Clean(codex.Skills) != "skills" {
 		t.Errorf("Codex skill directory = %q, want skills", codex.Skills)
+	}
+	if claude.Version != codex.Version {
+		t.Errorf("Claude version %q != Codex version %q", claude.Version, codex.Version)
 	}
 
 	dirs, err := os.ReadDir("skills")
@@ -37,21 +47,16 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		t.Fatal(err)
 	}
 	readme := read("README.md")
-	var names, paths []string
+	var names []string
 	for _, dir := range dirs {
 		if !dir.IsDir() {
 			continue
 		}
 		name := dir.Name()
 		names = append(names, name)
-		paths = append(paths, "./skills/"+name)
 		if !strings.Contains(readme, "(skills/"+name+"/"+name+".md)") {
 			t.Errorf("README missing guide for %q", name)
 		}
-	}
-	slices.Sort(claude.Skills)
-	if !slices.Equal(claude.Skills, paths) {
-		t.Errorf("Claude skills = %v, want %v", claude.Skills, paths)
 	}
 	if got := slices.Sorted(maps.Values(selections)); !slices.Equal(got, names) {
 		t.Errorf("installer skills = %v, want %v", got, names)
@@ -80,5 +85,43 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		if !strings.Contains(body, "("+name+".md)") || strings.TrimSpace(read(filepath.Join(dir, name+".md"))) == "" {
 			t.Errorf("%s needs a link to a nonempty guide", name)
 		}
+	}
+}
+
+func TestInstallReplacesSkill(t *testing.T) {
+	t.Chdir(t.TempDir())
+	stale := filepath.Join(".claude", "skills", "gorelo", "old.md")
+	if err := os.MkdirAll(filepath.Dir(stale), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(stale, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"install", "--local", "gorelo"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Errorf("stale file survived install: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(".claude", "skills", "gorelo", "gorelo.md")); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestHelp(t *testing.T) {
+	for _, arg := range []string{"-h", "--help"} {
+		if err := run([]string{arg}); err != nil {
+			t.Errorf("run(%q) = %v, want nil", arg, err)
+		}
+	}
+}
+
+func TestSkillNamesDropsRepeats(t *testing.T) {
+	got, err := skillNames([]string{"go", "gorelo", "go"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"go-conventions", "gorelo"}; !slices.Equal(got, want) {
+		t.Errorf("skillNames = %v, want %v", got, want)
 	}
 }

@@ -1,21 +1,8 @@
 {
 	"name": "eek",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "LLM skills",
 	"author": { "name": "Egon Elbre" },
 	"homepage": "https://github.com/egonelbre/go-skills",
-	"license": "Unlicense",
-	"skills": [
-		"./skills/go-conventions",
-		"./skills/gorelo",
-		"./skills/ixdiff",
-		"./skills/benchstat",
-		"./skills/pprof",
-		"./skills/goda",
-		"./skills/go-performance",
-		"./skills/govulncheck",
-		"./skills/deadcode",
-		"./skills/parallel-review",
-		"./skills/architecture"
-	]
+	"license": "Unlicense"
 }

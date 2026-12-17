@@ -9,8 +9,15 @@ Code plugin, a Codex plugin, and a Go installer (`main.go`).
   short pointer) and `<name>.md` (the guide). The folder name, the
   frontmatter `name` and the guide file name match.
 - Adding or removing a skill touches `main.go` (`selections` and the
-  usage text), the `skills` list in `.claude-plugin/plugin.json`, and the
-  README. The Codex plugin picks up everything under `skills/`.
+  usage text) and the README. Both plugins pick up everything under
+  `skills/`, so the manifests don't list skills.
+- Bump `version` in `.claude-plugin/plugin.json` and
+  `.codex-plugin/plugin.json` together whenever a skill is added,
+  removed, renamed or changes behavior. Installed plugins stay on the old
+  version until it changes.
+- `skills/gorelo/gorelo.md` follows the output of `gorelo skill`. Compare
+  the two when updating the guide, and keep the quoted globs and the
+  two-step refactoring example.
 - Run `go vet ./...` and `go test ./...`. The installer test uses a
   temporary directory so it leaves local skills alone.
 

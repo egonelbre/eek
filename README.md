@@ -6,11 +6,11 @@ The agent skills I use, packaged for Claude Code and Codex.
 
 ### [go-conventions.md](skills/go-conventions/go-conventions.md)
 
-The base rules for all Go code, assuming Go 1.25+: naming, package structure, construction, error handling, resources, context, concurrency, logging, common traps, testing, security. Every rule lives here and only here.
+The base rules for all Go code, assuming Go 1.25+: naming, package structure, construction, error handling, resources, context, concurrency, logging, common traps, testing, security.
 
 ### [gorelo.md](skills/gorelo/gorelo.md)
 
-Skill for [gorelo](https://github.com/loov/gorelo), a CLI that moves and renames Go declarations and rewrites references. Compare the guide with `gorelo skill` when updating it. Keep the quoted globs and two-step refactoring example. The skill installs the guide; the tool itself is `go install github.com/loov/gorelo@latest`.
+Skill for [gorelo](https://github.com/loov/gorelo), a CLI that moves and renames Go declarations and rewrites references. The skill installs the guide; the tool itself is `go install github.com/loov/gorelo@latest`.
 
 ### [ixdiff.md](skills/ixdiff/ixdiff.md)
 
@@ -48,7 +48,9 @@ Design and review software around the changes callers need. Decide what to build
 
 ### [parallel-review.md](skills/parallel-review/parallel-review.md)
 
-Parallel code review: `/review N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/review 10 current branch`, `/review 6 ./feature/folder`.
+Parallel code review: `/parallel-review N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/parallel-review 10 current branch`, `/parallel-review 6 ./feature/folder`.
+
+The invocation depends on the install path. Standalone skills use `/parallel-review N [scope]`, the Claude Code plugin uses `/eek:parallel-review N [scope]`, and Codex uses `$parallel-review N [scope]`.
 
 ## Upgrading from go-skills
 
@@ -66,6 +68,13 @@ scripts and drop `encore`. Install `performance` to get `go-performance`.
 The installer updates only the selected skills. Move old
 `compiler-diagnostics` and `encore-conventions` folders out of
 `.claude/skills` or `~/.claude/skills`, keeping any local edits.
+
+The `review` skill is now `parallel-review`, because `/review` collides
+with built-in commands in Claude Code and Codex. For standalone installs,
+install `parallel-review` and delete the old `review` folder.
+
+Use either the plugin or the installer, not both, so the agent loads
+each skill once.
 
 ## Install in Codex
 
@@ -99,14 +108,16 @@ claude plugin install eek@eek
 ## Install as a Claude Code skill
 
 ```bash
-go run github.com/egonelbre/go-skills@latest install --global                # default set (go + gorelo), all projects
-go run github.com/egonelbre/go-skills@latest install --local                 # default set, current project
-go run github.com/egonelbre/go-skills@latest install --local go pprof         # pick explicitly
+go run github.com/egonelbre/go-skills@latest install --global           # default set, all projects
+go run github.com/egonelbre/go-skills@latest install --local            # default set, current project
+go run github.com/egonelbre/go-skills@latest install --local go pprof   # pick explicitly
 ```
 
-From a checkout, run `go run . install --global`. Run `go run . install`
-to see the selectors. Both scopes default to `go gorelo`. Repeat the
-install command with the same selectors to update those skills.
+From a checkout, run `go run . install --global`. Run `go run . --help`
+to see the selectors. Both scopes default to `go gorelo architecture`.
+Repeat the install command with the same selectors to update those
+skills. The installer replaces each selected skill folder, which drops
+any local edits in it.
 
 ## Manual usage
 

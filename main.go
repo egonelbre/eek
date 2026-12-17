@@ -8,29 +8,33 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 //go:embed skills
 var skillsFS embed.FS
 
 const usage = `usage:
-  go run . install --global [skill ...]   install for all projects (~/.claude/skills)
-  go run . install --local [skill ...]    install for the current project (./.claude/skills)
+  go run github.com/egonelbre/go-skills@latest install --global [skill ...]
+      install for all projects (~/.claude/skills)
+  go run github.com/egonelbre/go-skills@latest install --local [skill ...]
+      install for the current project (./.claude/skills)
 
 Skills:
-  go           base Go conventions
-  gorelo       guide for the gorelo refactoring CLI
-  ixdiff       guide for the ixdiff binary-assembly comparison CLI
-  benchstat    guide for the benchstat benchmark comparison CLI
-  pprof        guide for profiling with go tool pprof
-  goda         guide for the goda dependency analysis CLI
-  performance  guide for reading Go compiler diagnostics (-gcflags)
-  govulncheck  guide for the govulncheck vulnerability scanner
-  deadcode     guide for the deadcode unreachable-function finder
-  parallel-review  parallel code review with N workers
-  architecture design guidance: value-first ordering, deep modules, readability
+  go               base Go conventions
+  gorelo           guide for the gorelo refactoring CLI
+  ixdiff           guide for the ixdiff binary-assembly comparison CLI
+  benchstat        guide for the benchstat benchmark comparison CLI
+  pprof            guide for profiling with go tool pprof
+  goda             guide for the goda dependency analysis CLI
+  performance      guide for reading Go compiler diagnostics (-gcflags)
+  govulncheck      guide for the govulncheck vulnerability scanner
+  deadcode         guide for the deadcode unreachable-function finder
+  parallel-review  parallel code review, run as /parallel-review N [scope]
+  architecture     design guidance on value-first ordering, deep modules and readability
 
-With no skills listed, installs the default set: go gorelo.`
+With no skills listed, installs the default set: go gorelo architecture.
+Installing a skill replaces its folder in the skills directory.`
 
 // selections maps CLI skill arguments to installed skill names.
 var selections = map[string]string{
@@ -47,7 +51,7 @@ var selections = map[string]string{
 	"architecture":    "architecture",
 }
 
-var defaultSelection = []string{"go", "gorelo"}
+var defaultSelection = []string{"go", "gorelo", "architecture"}
 
 func main() {
 	log.SetFlags(0)
@@ -57,6 +61,10 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
+		fmt.Println(usage)
+		return nil
+	}
 	if len(args) < 2 || args[0] != "install" {
 		return errors.New(usage)
 	}
@@ -81,13 +89,9 @@ func run(args []string) error {
 	}
 
 	// Validate the full selection before installing anything.
-	var names []string
-	for _, s := range selection {
-		name, ok := selections[s]
-		if !ok {
-			return fmt.Errorf("unknown skill %q\n%s", s, usage)
-		}
-		names = append(names, name)
+	names, err := skillNames(selection)
+	if err != nil {
+		return err
 	}
 
 	for _, name := range names {
@@ -109,6 +113,21 @@ func run(args []string) error {
 	return nil
 }
 
+// skillNames maps selectors to skill names, dropping repeats.
+func skillNames(selection []string) ([]string, error) {
+	var names []string
+	for _, s := range selection {
+		name, ok := selections[s]
+		if !ok {
+			return nil, fmt.Errorf("unknown skill %q\n%s", s, usage)
+		}
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
 // skillFiles returns SKILL.md plus <name>.md from skills/<name>/.
 func skillFiles(name string) (map[string][]byte, error) {
 	files := make(map[string][]byte)
@@ -122,7 +141,11 @@ func skillFiles(name string) (map[string][]byte, error) {
 	return files, nil
 }
 
+// install replaces dir with files, so files dropped from a skill don't linger.
 func install(dir string, files map[string][]byte) error {
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
