@@ -1,26 +1,23 @@
 # pprof
 
-`go tool pprof` analyzes CPU, memory, goroutine, and contention
-profiles. benchstat says whether the code got slower; pprof says
+The `benchstat` skill says whether the code got slower. pprof says
 where the time and memory go.
 
 ## Collecting a profile
 
-From a benchmark, profile one benchmark (`-bench='^BenchmarkX$'`),
-since the profile covers the whole test binary and unrelated
-benchmarks pollute it:
+Profile one benchmark in one package. The profile covers the whole
+test binary, so unrelated benchmarks pollute it, and `go test` refuses
+`-cpuprofile` with more than one package.
 
 ```sh
 go test -run='^$' -bench='^BenchmarkX$' -benchmem \
-    -cpuprofile=cpu.out -memprofile=mem.out ./pkg
+    -cpuprofile=new.cpu -memprofile=new.mem -o new.test ./pkg
 ```
 
-Keep the matching `pkg.test` binary with the profiles. If pprof cannot
-locate it, supply it explicitly, especially for disassembly.
-
-```sh
-go tool pprof -disasm 'BenchmarkX' pkg.test cpu.out
-```
+`-o` names the test binary that pprof needs for symbols and
+disassembly. Give each version its own file names, since a second run
+overwrites the first. Add `-blockprofile=block.out` or
+`-mutexprofile=mutex.out` for contention.
 
 For a running service, `import _ "net/http/pprof"` registers handlers on
 `http.DefaultServeMux`. It starts no listener. These examples assume
@@ -32,54 +29,76 @@ go tool pprof -top 'http://localhost:6060/debug/pprof/profile?seconds=30'  # CPU
 go tool pprof -top http://localhost:6060/debug/pprof/heap                  # memory
 ```
 
-Other endpoints: `/allocs`, `/goroutine`, `/mutex`, `/block` (the
-last two need `runtime.SetMutexProfileFraction` /
-`runtime.SetBlockProfileRate` in the program). From code, use
-`runtime/pprof` (`StartCPUProfile`, `WriteHeapProfile`).
+Other endpoints are `/allocs`, `/goroutine`, `/mutex` and `/block`.
+`/mutex` and `/block` stay empty unless the program calls
+`runtime.SetMutexProfileFraction` or `runtime.SetBlockProfileRate`.
+`?seconds=N` sets the CPU sampling window, and
+`/goroutine?debug=2` prints every goroutine stack as text. From code,
+use `runtime/pprof` (`StartCPUProfile`, `WriteHeapProfile`).
 
-## Analyzing non-interactively
+## Flags
 
-- `go tool pprof -top cpu.out`: hottest functions by self time.
-- `go tool pprof -top -cum cpu.out`: by cumulative time; shows which
-  call trees dominate.
-- `go tool pprof -list 'FuncName' cpu.out`: annotated source of
-  matching functions (regexp); this is where line-level cost lives.
-- `go tool pprof -peek 'FuncName' cpu.out`: callers and callees.
-- `go tool pprof -tree -nodecount=20 cpu.out`: call-graph rendering.
-- `-focus=regexp` / `-ignore=regexp`: restrict samples to paths
-  through (or not through) matching nodes.
-- `go tool pprof -svg -output=cpu.svg cpu.out`: graph as a file.
+Run these as `go tool pprof <flags> [binary] <profile>`.
+
+- `-top`: hottest functions by self time. Add `-cum` to rank by
+  cumulative time and see which call trees dominate.
+- `-list <regexp>`: annotated source of matching functions, where
+  line-level cost lives.
+- `-peek <regexp>`: callers and callees.
+- `-tree -nodecount=20`: call graph as text.
+- `-disasm <regexp>`: annotated assembly. Pass the test binary before
+  the profile, as in `go tool pprof -disasm '^example\.com/mod/pkg\.F$'
+  new.test new.cpu`.
+- `-focus <regexp>`, `-ignore <regexp>`: keep only samples whose stack
+  passes through (or avoids) matching functions.
+- `-svg -output=cpu.svg`: graph as a file. Needs Graphviz (`dot`).
 
 ## Memory profiles
 
-Heap profiles carry four sample types; pick with `-sample_index`:
+Heap profiles carry four sample types. Pick one with `-sample_index`.
 
 ```sh
-go tool pprof -sample_index=alloc_space -top mem.out   # total bytes allocated
-go tool pprof -sample_index=alloc_objects -top mem.out # allocation count
-go tool pprof -sample_index=inuse_space -top mem.out   # live bytes (leak hunting)
+go tool pprof -sample_index=alloc_space -top new.mem    # total bytes allocated
+go tool pprof -sample_index=alloc_objects -top new.mem  # allocation count
+go tool pprof -sample_index=inuse_space -top new.mem    # live bytes (leak hunting)
 ```
 
-`alloc_*` answers "what churns the GC" (pairs with `-benchmem`
-regressions); `inuse_*` answers "what holds memory".
+`alloc_*` answers "what churns the GC" and pairs with `-benchmem`
+regressions. `inuse_*` answers "what holds memory". Without
+`-sample_index`, a `go test -memprofile` file shows `alloc_space` and
+`/debug/pprof/heap` shows `inuse_space`. The profiler samples about one
+allocation per 512 KiB. For exact counts in a test, add
+`-memprofilerate=1`.
 
 ## Comparing two profiles
 
 ```sh
-go tool pprof -diff_base=old.out -top new.out
+go tool pprof -diff_base=old.cpu -top new.cpu
 ```
 
-Negative entries shrank, positive grew. Collect both profiles from
-the same benchmark and count, only the code differing.
+Negative entries shrank, positive grew. Collect both profiles from the
+same benchmark with a fixed iteration count such as `-benchtime=2000x`.
+With the default time-based run, faster code runs more iterations and
+unchanged functions show up as grown.
 
-The same move finds goroutine leaks: grab `/debug/pprof/goroutine`
-at comparable loads and diff the profiles. A growing stack count is
-a lead. Check whether those goroutines exit after the load subsides.
+To find goroutine leaks, save `/debug/pprof/goroutine` while the
+service is idle, run the load, let it go idle again, and diff the two.
+Stacks that grew and stay after the load ends are the leak candidates.
 
 ## Pitfalls
 
-- CPU profiles sample at 100Hz: a benchmark that runs milliseconds
-  yields too few samples. Raise `-benchtime` until the profile has
-  hundreds of samples.
-- `-list` takes a regexp: dots in qualified names match anything, and
-  an unanchored name may match several functions.
+- **Short runs give few samples.** CPU profiles sample at 100 Hz, so
+  the default one-second benchmark gives a few hundred samples at most.
+  Raise `-benchtime` (for example `-benchtime=10s`) until the functions
+  of interest have hundreds of samples.
+- **Regexps match more than intended.** `-list`, `-peek` and
+  `-disasm` take a regexp. Dots in qualified names match anything, and
+  an unanchored `Sum` also matches `BenchmarkSum`. Anchor and escape
+  the full name.
+- **Inlined functions have no assembly of their own.** `-disasm`
+  reports no matches for a function that was inlined everywhere.
+  Disassemble its caller instead. `-list` still shows the inlined
+  lines.
+- **Source listings use the current files.** `-list` reads source from
+  disk, so a profile of older code lands on shifted lines. List it from
+  a checkout of the code that produced it.

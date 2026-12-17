@@ -7,4 +7,4 @@ description: Profile Go programs with pprof to find where time and memory go. Us
 
 Read [pprof.md](pprof.md) and analyze profiles with the non-interactive pprof commands instead of the web UI.
 
-pprof ships with Go: `go tool pprof`.
+pprof ships with Go as `go tool pprof`.
