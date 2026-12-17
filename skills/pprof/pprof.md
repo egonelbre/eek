@@ -6,7 +6,7 @@ where the time and memory go.
 
 ## Collecting a profile
 
-From a benchmark — profile one benchmark (`-bench='^BenchmarkX$'`),
+From a benchmark, profile one benchmark (`-bench='^BenchmarkX$'`),
 since the profile covers the whole test binary and unrelated
 benchmarks pollute it:
 
@@ -31,18 +31,18 @@ last two need `runtime.SetMutexProfileFraction` /
 `runtime.SetBlockProfileRate` in the program). From code, use
 `runtime/pprof` (`StartCPUProfile`, `WriteHeapProfile`).
 
-## Analyzing — stay non-interactive
+## Analyzing non-interactively
 
-- `go tool pprof -top cpu.out` — hottest functions by self time.
-- `go tool pprof -top -cum cpu.out` — by cumulative time; shows which
+- `go tool pprof -top cpu.out`: hottest functions by self time.
+- `go tool pprof -top -cum cpu.out`: by cumulative time; shows which
   call trees dominate.
-- `go tool pprof -list 'FuncName' cpu.out` — annotated source of
+- `go tool pprof -list 'FuncName' cpu.out`: annotated source of
   matching functions (regexp); this is where line-level cost lives.
-- `go tool pprof -peek 'FuncName' cpu.out` — callers and callees.
-- `go tool pprof -tree -nodecount=20 cpu.out` — call-graph rendering.
-- `-focus=regexp` / `-ignore=regexp` — restrict samples to paths
+- `go tool pprof -peek 'FuncName' cpu.out`: callers and callees.
+- `go tool pprof -tree -nodecount=20 cpu.out`: call-graph rendering.
+- `-focus=regexp` / `-ignore=regexp`: restrict samples to paths
   through (or not through) matching nodes.
-- `go tool pprof -svg -output=cpu.svg cpu.out` — graph as a file.
+- `go tool pprof -svg -output=cpu.svg cpu.out`: graph as a file.
 
 ## Memory profiles
 
@@ -72,7 +72,7 @@ twice and diff; a growing identical stack is the leak.
 ## Pitfalls
 
 - CPU profiles sample at 100Hz: a benchmark that runs milliseconds
-  yields too few samples — raise `-benchtime` until the profile has
+  yields too few samples. Raise `-benchtime` until the profile has
   hundreds of samples.
 - `-list` takes a regexp: dots in qualified names match anything, and
   an unanchored name may match several functions.

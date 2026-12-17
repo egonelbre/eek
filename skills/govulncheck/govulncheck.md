@@ -14,18 +14,18 @@ your code, so the findings are worth acting on.
 3. For each reachable finding, show the call path with
    `govulncheck -show traces ./...`, then upgrade the module past the
    fixed version: `go get example.com/mod@vX.Y.Z && go mod tidy`.
-4. Rescan until the run exits clean — govulncheck exits non-zero
+4. Rescan until the run exits clean. govulncheck exits non-zero
    while reachable vulnerabilities remain.
 
 ## Modes and flags
 
-- `govulncheck -mode=binary ./bin/app` — scan a built binary
+- `govulncheck -mode=binary ./bin/app`: scan a built binary
   (symbol-level, no source needed).
-- `-scan module|package|symbol` — coarser levels are faster but lose
+- `-scan module|package|symbol`: coarser levels are faster but lose
   reachability; symbol is the default.
-- `-test` — include test code in the analysis.
-- `-format json|sarif|openvex` — machine-readable output for CI.
-- `-C dir` — run in another directory.
+- `-test`: include test code in the analysis.
+- `-format json|sarif|openvex`: machine-readable output for CI.
+- `-C dir`: run in another directory.
 
 ## Pitfalls
 
@@ -35,4 +35,4 @@ your code, so the findings are worth acting on.
 - The analysis covers one build configuration; platform-specific code
   may need a scan per GOOS/GOARCH (`GOOS=linux govulncheck ./...`).
 - Standard library vulnerabilities are reported against the toolchain
-  version — the fix is upgrading Go, not a module.
+  version. The fix is upgrading Go, not a module.

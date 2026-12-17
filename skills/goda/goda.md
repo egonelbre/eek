@@ -1,7 +1,7 @@
 # goda
 
 A Go dependency analysis toolkit. Its package-expression language
-turns dependency questions into one-liners — see the recipes below.
+turns dependency questions into one-liners; see the recipes below.
 
 ## When to use goda
 
@@ -16,15 +16,15 @@ ixdiff.
 
 ## Commands
 
-- `goda list <expr>` — list matching packages.
-- `goda tree <expr>` — dependency tree.
-- `goda graph <expr>` — dependency graph; `-type dot|mermaid|edges|graphml|tgf`
+- `goda list <expr>`: list matching packages.
+- `goda tree <expr>`: dependency tree.
+- `goda graph <expr>`: dependency graph; `-type dot|mermaid|edges|graphml|tgf`
   (default dot: pipe to `dot -Tsvg -o graph.svg`), `-cluster -short`
   to group by folder, `-std` to include std packages.
-- `goda cut <expr>` — packages whose removal would remove the most
+- `goda cut <expr>`: packages whose removal would remove the most
   indirect dependencies, with size/line counts.
-- `goda weight <binary>` — binary size by symbol, summed per package.
-- `goda weight-diff <bin1> <bin2>` — compare symbol sizes across
+- `goda weight <binary>`: binary size by symbol, summed per package.
+- `goda weight-diff <bin1> <bin2>`: compare symbol sizes across
   binaries.
 
 ## Expression language
@@ -32,19 +32,19 @@ ixdiff.
 Sets of packages combined with arithmetic:
 
 - `X + Y` union, `X - Y` difference, `shared(X, Y)` intersection.
-- `reach(X, Y)` — packages in X that reach a package in Y.
-- `incoming(X, Y)` — packages in X that directly import a package in Y.
-- `deadcode(X)` — packages in X that reach something disabling dead
+- `reach(X, Y)`: packages in X that reach a package in Y.
+- `incoming(X, Y)`: packages in X that directly import a package in Y.
+- `deadcode(X)`: packages in X that reach something disabling dead
   code elimination (e.g. `reflect.Value.MethodByName`).
 
 Selectors, applied left to right (`X:+S` = `X + X:S`, `X:-S` = `X - X:S`):
 
-- `X:all` — X plus all direct and indirect dependencies.
-- `X:import` — direct imports; `X:import:all` — all dependencies,
+- `X:all`: X plus all direct and indirect dependencies.
+- `X:import`: direct imports; `X:import:all`: all dependencies,
   X excluded.
-- `X:mod` — X and its dependencies within X's modules.
-- `X:test` — test packages of X; `X:main` — main packages in X.
-- `X:source` — packages in X not imported by anything else in X.
+- `X:mod`: X and its dependencies within X's modules.
+- `X:test`: test packages of X; `X:main`: main packages in X.
+- `X:source`: packages in X not imported by anything else in X.
 
 Build configuration wrappers: `test=1(X)`, `goos=linux(X)`,
 `sometag=1(X)`.
@@ -77,5 +77,5 @@ go build -o ./bin ./cmd/app && goda weight ./bin
 goda list 'deadcode(./...:all)'
 ```
 
-Quote expressions in the shell — `:`, `(`, and `-` are shell-hostile.
+Quote expressions in the shell, since `:`, `(`, and `-` are shell-hostile.
 `goda help expr` and `goda help format` print the full references.

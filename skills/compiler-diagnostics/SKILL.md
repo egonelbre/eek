@@ -7,4 +7,4 @@ description: Read Go compiler diagnostics via -gcflags. Use when checking whethe
 
 Read [compiler-diagnostics.md](compiler-diagnostics.md) and get the answer from the compiler's own diagnostics instead of guessing at escape or inlining behavior.
 
-No install needed — the flags ship with the Go toolchain.
+No install needed. The flags ship with the Go toolchain.

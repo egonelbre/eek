@@ -2,7 +2,7 @@
 
 A CLI that computes statistical summaries and A/B comparisons of Go
 benchmarks. It reports medians with confidence intervals and flags
-which differences are statistically significant — a single benchmark
+which differences are statistically significant. A single benchmark
 run proves nothing.
 
 ## When to use benchstat
@@ -42,11 +42,11 @@ Decode-8   3.066µ ± 0%   3.070µ ± 2%        ~ (p=0.446 n=10)
 geomean    2.295µ        2.090µ        -8.94%
 ```
 
-- `1.718µ ± 1%` — median and 95% confidence interval.
-- `vs base` — change relative to the first input file.
-- `~` — the difference is likely noise (p ≥ 0.05 by default; tune
+- `1.718µ ± 1%`: median and 95% confidence interval.
+- `vs base`: change relative to the first input file.
+- `~`: the difference is likely noise (p ≥ 0.05 by default; tune
   with `-alpha`).
-- `geomean` — overall proportional change across all benchmarks.
+- `geomean`: overall proportional change across all benchmarks.
 - Significant ≠ large: low-noise data flags tiny changes as
   significant. Judge the percentage, not just the p-value.
 - `-benchmem` memory rows (`B/op`, `allocs/op`) get the same
@@ -54,18 +54,18 @@ geomean    2.295µ        2.090µ        -8.94%
 
 ## Flags
 
-- `-filter <query>` — restrict benchmarks: `key:value`,
+- `-filter <query>`: restrict benchmarks: `key:value`,
   `key:/regexp/`, `key:(a OR b)`, `-x` for NOT, spaces mean AND;
   keys include `.name`, `.fullname`, `.unit`, `/subname`, file-level
   config like `goos`. Example: `-filter '.unit:sec/op /format:json'`.
-- `-row`, `-col`, `-table <projection>` — reshape the report.
+- `-row`, `-col`, `-table <projection>`: reshape the report.
   Defaults: rows `.fullname`, columns `.file`, tables `.config`.
   Example: columns per sub-benchmark variant instead of per file:
   `benchstat -row .name -col /gomaxprocs results.txt`.
-- `-ignore <keys>` — ignore variations in the listed keys when
+- `-ignore <keys>`: ignore variations in the listed keys when
   grouping.
-- `-alpha α` — significance threshold (default 0.05).
-- `-format csv` — machine-readable output.
+- `-alpha α`: significance threshold (default 0.05).
+- `-format csv`: machine-readable output.
 
 ## Pitfalls
 

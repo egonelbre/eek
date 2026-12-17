@@ -8,15 +8,15 @@ The base rules for all Go code: naming, package structure, construction, error h
 
 ### [gorelo.md](skills/gorelo/gorelo.md)
 
-Skill for [gorelo](https://github.com/loov/gorelo), a CLI for refactoring Go codebases — moving and renaming declarations with every reference updated. Vendored from gorelo's `skill` command output; refresh with `gorelo skill`. The skill installs the guide; the tool itself is `go install github.com/loov/gorelo@latest`.
+Skill for [gorelo](https://github.com/loov/gorelo), a CLI that moves and renames Go declarations and updates every reference. Vendored from gorelo's `skill` command output; refresh with `gorelo skill`. The skill installs the guide; the tool itself is `go install github.com/loov/gorelo@latest`.
 
 ### [ixdiff.md](skills/ixdiff/ixdiff.md)
 
-Skill for [ixdiff](https://github.com/loov/ixdiff), a CLI that compares the assembly of two binaries — useful for seeing low-level optimization effects of compiler, build-flag, or source changes. The skill installs the guide; the tool itself is `go install github.com/loov/ixdiff@latest`.
+Skill for [ixdiff](https://github.com/loov/ixdiff), a CLI that compares the assembly of two binaries, for seeing low-level optimization effects of compiler, build-flag, or source changes. The skill installs the guide; the tool itself is `go install github.com/loov/ixdiff@latest`.
 
 ### [benchstat.md](skills/benchstat/benchstat.md)
 
-Skill for [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat), the standard tool for comparing Go benchmark results with proper statistics — medians, confidence intervals, and noise detection. The skill installs the guide; the tool itself is `go install golang.org/x/perf/cmd/benchstat@latest`.
+Skill for [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat), the standard tool for comparing Go benchmark results with medians, confidence intervals, and noise detection. The skill installs the guide; the tool itself is `go install golang.org/x/perf/cmd/benchstat@latest`.
 
 ### [pprof.md](skills/pprof/pprof.md)
 
@@ -24,7 +24,7 @@ Skill for `go tool pprof`: collecting CPU/memory/goroutine profiles from benchma
 
 ### [goda.md](skills/goda/goda.md)
 
-Skill for [goda](https://github.com/loov/goda), a dependency analysis toolkit — its package-expression language answers "why is X in my binary" and `weight`/`cut` break down binary size. The tool itself is `go install github.com/loov/goda@latest`.
+Skill for [goda](https://github.com/loov/goda), a dependency analysis toolkit. Its package-expression language answers "why is X in my binary" and `weight`/`cut` break down binary size. The tool itself is `go install github.com/loov/goda@latest`.
 
 ### [compiler-diagnostics.md](skills/compiler-diagnostics/compiler-diagnostics.md)
 
@@ -32,7 +32,7 @@ Skill for reading the Go compiler's own diagnostics via `-gcflags`: escape analy
 
 ### [govulncheck.md](skills/govulncheck/govulncheck.md)
 
-Skill for [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), the Go vulnerability scanner — judging findings by call-graph reachability rather than module version alone. The tool itself is `go install golang.org/x/vuln/cmd/govulncheck@latest`.
+Skill for [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), the Go vulnerability scanner, which judges findings by call-graph reachability rather than module version alone. The tool itself is `go install golang.org/x/vuln/cmd/govulncheck@latest`.
 
 ### [deadcode.md](skills/deadcode/deadcode.md)
 
@@ -72,7 +72,7 @@ go run github.com/egonelbre/eek@latest install --local                 # default
 go run github.com/egonelbre/eek@latest install --local go pprof         # pick explicitly
 ```
 
-Or from a clone: `go run . install --global`. Skills: `go` (base conventions), plus one per tool guide — run `go run . install` without arguments to see the list. With no skills listed, the default set `go gorelo` is installed. Re-run to update.
+Or from a clone: `go run . install --global`. Skills: `go` (base conventions), plus one per tool guide. Run `go run . install` without arguments to see the list. With no skills listed, the default set `go gorelo` is installed. Re-run to update.
 
 ## Manual usage
 
@@ -84,4 +84,4 @@ Follow the Go conventions in @path/to/go-conventions.md.
 
 ## License
 
-[Unlicense](LICENSE) — public domain.
+[Unlicense](LICENSE), public domain.

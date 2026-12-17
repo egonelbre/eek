@@ -14,7 +14,7 @@ methods, and reflection.
    ```
 
    Only `main` packages seed the analysis; `-test` adds test
-   executables as roots — without it, functions used only by tests
+   executables as roots. Without it, functions used only by tests
    are reported dead.
 2. Triage the report: each line is an unreachable function with its
    position. A public API function still dead under `-test` signals
@@ -28,21 +28,21 @@ methods, and reflection.
 
 ## Flags
 
-- `-filter <regexp>` — restrict reported packages (default: the
+- `-filter <regexp>`: restrict reported packages (default: the
   module of the first package; `-filter=` shows everything, including
   dependencies).
-- `-generated` — include functions in generated files (excluded by
+- `-generated`: include functions in generated files (excluded by
   default).
-- `-json` / `-f <template>` — machine-readable or custom output.
-- `-tags` — build tags for the analysis.
+- `-json` / `-f <template>`: machine-readable or custom output.
+- `-tags`: build tags for the analysis.
 
 ## Pitfalls
 
 - Dead ≠ safe to delete: a dead method may still be needed to satisfy
-  an interface, and `//go:linkname` targets are invisibly called —
+  an interface, and `//go:linkname` targets are invisibly called, so
   they show up as false positives. Judge each finding.
 - The analysis holds for one GOOS/GOARCH/tags configuration; run once
   per platform of interest and intersect the results.
-- Libraries without a `main` or tests have no roots — everything
+- Libraries without a `main` or tests have no roots, so everything
   reports dead. Analyze from the binaries (or tests) that use the
   library.

@@ -9,7 +9,7 @@ diff the binaries to see the real effect on generated code.
 
 - Measure the effect of a compiler upgrade, build flag, or source
   change on code size and instruction counts.
-- Verify an optimization actually changed the generated code — or that
+- Verify an optimization actually changed the generated code, or that
   a "no-op" refactor really is one.
 - Find which functions and packages a change touched at the machine
   level, then inspect the exact instruction diff.
@@ -20,9 +20,9 @@ benchmark runs with benchstat.
 ## Workflow
 
 1. Build both binaries from the two variants you want to compare
-   (keep everything else — GOOS/GOARCH, flags — identical except the
+   (keep GOOS/GOARCH, flags and everything else identical except the
    change under test).
-2. Summary: `ixdiff old new` — total size delta, opcode histogram,
+2. Summary: `ixdiff old new` prints total size delta, opcode histogram,
    per-package delta, top functions by delta.
 3. Narrow: `--filter <pkg>` to scope the summary,
    `--state changed|added|removed` to limit tables,
@@ -33,7 +33,7 @@ benchmark runs with benchstat.
    ranked function.
 5. Report the size delta and the top changed functions; back any
    claim about the optimization with a function diff. "Relocations"
-   are functions whose bytes differ only because code or data moved —
+   are functions whose bytes differ only because code or data moved.
    ixdiff excludes them from all statistics automatically.
 
 Other flags: `--json` for machine-readable output, `--color

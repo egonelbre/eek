@@ -1,7 +1,7 @@
 # Compiler diagnostics
 
-The Go compiler reports its optimization decisions — escape analysis,
-inlining, bounds-check elimination — through `-gcflags`. When the
+The Go compiler reports its optimization decisions (escape analysis,
+inlining, bounds-check elimination) through `-gcflags`. When the
 question is "does this allocate?" or "does this inline?", the
 compiler's answer beats reasoning from folklore.
 
@@ -11,13 +11,13 @@ compiler's answer beats reasoning from folklore.
 go build -gcflags='-m' ./pkg 2>&1 | grep -v '^#'
 ```
 
-- `escapes to heap` / `moved to heap: x` — the allocation is real.
-- `x does not escape` — stays on the stack.
-- `can inline F` / `inlining call to F` — inlined.
-- `cannot inline F: ...` — the reason follows (function too complex,
+- `escapes to heap` / `moved to heap: x`: the allocation is real.
+- `x does not escape`: stays on the stack.
+- `can inline F` / `inlining call to F`: inlined.
+- `cannot inline F: ...`: the reason follows (function too complex,
   contains a defer, etc.).
 
-`-m=2` adds the reasoning chain for each escape — use it when `-m`
+`-m=2` adds the reasoning chain for each escape. Use it when `-m`
 says something escapes and the why isn't obvious.
 
 Scope the flags to one package or the output drowns:
@@ -31,7 +31,7 @@ line, not their dependencies.
 go build -gcflags='-d=ssa/check_bce/debug=1' ./pkg
 ```
 
-Prints every remaining `Found IsInBounds` / `IsSliceInBounds` — the
+Prints every remaining `Found IsInBounds` / `IsSliceInBounds`, the
 bounds checks the compiler could not prove away. Hot loops keep them
 when the index relation isn't visible; hoisting a `_ = s[n-1]` check
 or reslicing often removes them.
@@ -52,7 +52,7 @@ codegen changes, a binary diff (ixdiff).
 ## Pitfalls
 
 - Diagnostics go to stderr; redirect with `2>&1` before grepping.
-- Test files aren't covered by `go build` — use
+- Test files aren't covered by `go build`. Use
   `go test -run='^$' -gcflags='-m' ./pkg` to check code in `_test.go`.
 - Inlining budget interacts with `-m`: a function that inlines today
   can stop inlining after a small edit; re-check after changes rather
