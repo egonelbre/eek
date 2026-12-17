@@ -6,17 +6,18 @@ inlining, bounds-check elimination) through `-gcflags`.
 ## Escape analysis and inlining
 
 ```sh
-go build -gcflags='-m' ./pkg 2>&1 | grep -v '^#'
+go build -gcflags='-m=2' ./pkg 2>&1 | grep -v '^#'
 ```
 
-- `escapes to heap` / `moved to heap: x`: the allocation is real.
-- `x does not escape`: stays on the stack.
-- `can inline F` / `inlining call to F`: inlined.
-- `cannot inline F: ...`: the reason follows (function too complex,
-  contains a defer, etc.).
-
-`-m=2` adds the reasoning chain for each escape. Use it when `-m`
-says something escapes and the why isn't obvious.
+- `can inline F` means F qualifies. Look for `inlining call to F` at
+  the call site to confirm the compiler inlined it.
+- `cannot inline F` gives the reason at verbosity `-m=2`. Plain `-m`
+  omits some decisions and the reasoning behind escapes.
+- `escapes to heap` or `moved to heap` describes the compiler's
+  decision in that context. Inlining can change the decision at the
+  caller. A value that `does not escape` may live in registers, stay
+  on the stack or disappear entirely. Measure allocations with
+  `go test -bench=. -benchmem ./pkg`.
 
 Scope the flags to one package or the output drowns:
 `-gcflags='example.com/mod/pkg=-m'` applies only to that package;
@@ -52,6 +53,5 @@ codegen changes, a binary diff (ixdiff).
 - Diagnostics go to stderr; redirect with `2>&1` before grepping.
 - Test files aren't covered by `go build`. Use
   `go test -run='^$' -gcflags='-m' ./pkg` to check code in `_test.go`.
-- Inlining budget interacts with `-m`: a function that inlines today
-  can stop inlining after a small edit; re-check after changes rather
-  than assuming.
+- Small edits can push a function over the inlining budget. Recheck
+  the caller after edits. The `-m` flag only reports decisions.

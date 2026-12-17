@@ -9,8 +9,8 @@ binaries with ixdiff.
 
 ## Workflow
 
-1. Benchmark both versions with enough samples (10 is the minimum for
-   significance, keep the count fixed):
+1. Choose a fixed sample count before benchmarking both versions.
+   Start with at least 10 runs per version, preferably 20.
 
    ```sh
    go test -run='^$' -bench=. -benchmem -count=10 ./pkg > old.txt
@@ -36,8 +36,8 @@ geomean    2.295µ        2.090µ        -8.94%
 
 - `1.718µ ± 1%`: median and 95% confidence interval.
 - `vs base`: change relative to the first input file.
-- `~`: the difference is likely noise (p ≥ 0.05 by default; tune
-  with `-alpha`).
+- `~`: the data give insufficient evidence of a change (p ≥ 0.05
+  by default). Noise or too few samples can hide a real difference.
 - `geomean`: overall proportional change across all benchmarks.
 - Significant ≠ large: low-noise data flags tiny changes as
   significant. Judge the percentage, not just the p-value.

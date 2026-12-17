@@ -15,11 +15,17 @@ go test -run='^$' -bench='^BenchmarkX$' -benchmem \
     -cpuprofile=cpu.out -memprofile=mem.out ./pkg
 ```
 
-This also writes the test binary as `pkg.test`, which pprof finds
-automatically for source listings.
+Keep the matching `pkg.test` binary with the profiles. If pprof cannot
+locate it, supply it explicitly, especially for disassembly.
 
-From a running service with `net/http/pprof` imported
-(`import _ "net/http/pprof"`):
+```sh
+go tool pprof -disasm 'BenchmarkX' pkg.test cpu.out
+```
+
+For a running service, `import _ "net/http/pprof"` registers handlers on
+`http.DefaultServeMux`. It starts no listener. These examples assume
+the service serves that mux on `localhost:6060`. Keep profiling endpoints
+off public listeners, including any that use the default mux.
 
 ```sh
 go tool pprof -top 'http://localhost:6060/debug/pprof/profile?seconds=30'  # CPU
@@ -67,7 +73,8 @@ Negative entries shrank, positive grew. Collect both profiles from
 the same benchmark and count, only the code differing.
 
 The same move finds goroutine leaks: grab `/debug/pprof/goroutine`
-twice and diff; a growing identical stack is the leak.
+at comparable loads and diff the profiles. A growing stack count is
+a lead. Check whether those goroutines exit after the load subsides.
 
 ## Pitfalls
 
