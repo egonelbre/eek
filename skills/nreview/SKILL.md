@@ -1,6 +1,6 @@
 ---
 name: nreview
-description: Parallel code review. Splits the review into N slices by aspect or by part of the code, runs one read-only worker per slice, and reports every finding.
+description: Parallel code review with N read-only workers. Reports every finding and suggests changes to code structure, tests or lint rules that prevent or catch recurring mistakes.
 argument-hint: "[N] [scope or focus]"
 disable-model-invocation: true
 ---

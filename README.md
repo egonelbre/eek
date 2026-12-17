@@ -48,7 +48,7 @@ Design and review software around the changes callers need. Decide what to build
 
 ### [nreview.md](skills/nreview/nreview.md)
 
-Parallel code review: `/nreview N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/nreview 10 current branch`, `/nreview 6 ./feature/folder`.
+`/nreview N [scope or focus]` splits a review by aspect or part of the code across N workers. It reports every finding, then suggests changes to code structure, tests or lint rules that could prevent the same mistakes. Try `/nreview 10 current branch` or `/nreview 6 ./feature/folder`.
 
 The invocation depends on the install path. Standalone skills use `/nreview N [scope]`, the Claude Code plugin uses `/eek:nreview N [scope]`, and Codex uses `$nreview N [scope]`.
 

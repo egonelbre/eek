@@ -1,7 +1,8 @@
 # nreview
 
 Run a code review as N workers in parallel, each covering a different
-slice, then report every finding they make.
+slice. Report every finding and look across slices for ways to prevent
+the same mistakes.
 
 ## Arguments
 
@@ -103,6 +104,10 @@ Invocation depends on the install. Standalone it is
      code quoted, what is wrong, a concrete scenario where it breaks or
      misleads, and the fix in a sentence;
    - list issues seen outside the slice under "outside my slice".
+
+   Ask workers to flag what allowed a mistake when they can point to
+   a change in the code, tests or lint rules that would prevent it or
+   catch it next time.
 5. **Track every slice.** When a worker fails or returns nothing
    usable, rerun it once. If it fails again, report that slice as not
    reviewed, never as clean.
@@ -111,9 +116,9 @@ Invocation depends on the install. Standalone it is
 
 1. **Keep every finding.** Do not rank down to a top N, drop minor
    ones, or fold several defects into one.
-2. **Merge by defect, not by wording.** Merge findings that are the
-   same defect, including one root cause reported at both caller and
-   callee. List every location and every slice that found it.
+2. **Merge only duplicate reports of the same defect.** Two workers
+   may spot it at opposite ends of a call. Keep all distinct evidence,
+   locations and contributing slices. Separate defects can share a fix.
 3. **Fold in the outside lists.** Merge "outside my slice" items with
    the slice findings, and keep the rest, tagged with the slice that
    saw them.
@@ -122,10 +127,22 @@ Invocation depends on the install. Standalone it is
    quote at the end. When workers contradict each other, read the code
    and keep the side it supports, or report both and say it is
    unresolved. Never remove a finding for being unlikely or small.
-5. **Group by severity, then by file.** Give the total count and the
-   count per slice, so a slice that found nothing or did not run is
-   visible.
-6. **Put long reports in a file.** Past about 30 findings, write the
-   full list to the session scratch directory, or a temp dir when there
-   is none. Show the path, the counts, and every bug inline.
+5. **Group by severity, then by file.** Number the findings and show
+   every one inline, even in long reports. Give the total and the count
+   per slice. Distinguish a clean slice from one that did not run.
+6. **Look for ways to prevent recurrence.** Compare findings across
+   slices for shared causes. Check the relevant code, tests and lint
+   configuration. Could a type, API or shared operation make the mistake
+   impossible? What regression test or lint rule would catch it?
+
+   For example, if two callers forget to normalize keys in a
+   case-insensitive cache, keep both findings. Suggest moving
+   normalization into the cache and hiding its backing map. Test
+   that a write to `ABC` followed by a read of `abc` returns the value.
+
+   After the findings, list each useful suggestion once, outside the
+   finding count. Cite the finding numbers, say where to make the
+   change and explain what it prevents or how the check would fail on
+   the current code. Skip generic advice and changes that cost more
+   than they save.
 7. **Do not fix anything unless asked.**
