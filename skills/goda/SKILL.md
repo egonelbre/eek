@@ -1,6 +1,6 @@
 ---
 name: goda
-description: Analyze Go dependencies with the goda CLI. Use when investigating why a package or module is depended on, mapping or pruning a dependency graph, breaking down binary size by symbol or package, or finding which packages block linker dead code elimination. For unused functions, use deadcode.
+description: Analyze Go dependencies with the goda CLI. Use when investigating why a package or module is depended on, mapping or pruning a dependency graph, breaking down binary size by symbol or package, or finding where reflection keeps methods in a binary. For unused functions, use deadcode.
 ---
 
 # goda
