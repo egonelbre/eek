@@ -1,8 +1,10 @@
 ---
 name: architecture
-description: Software design guidance on what to build first, where to draw module and package boundaries, how deep an interface should be, and how readers understand code. Use when designing a feature or system, splitting or reorganizing code, planning the order of work, or reviewing a design.
+description: Design or review software architecture. Use when choosing module boundaries, comparing interface designs, organizing code around likely changes, or deciding which architectural commitments a feature needs up front.
 ---
 
 # architecture
 
-Read [architecture.md](architecture.md) and apply it to the design decision at hand. Name the trade-off you chose, not only the result.
+Read [architecture.md](architecture.md) and apply it to the decision at hand.
+For consequential choices, explain the trade-off and what would change
+the recommendation.

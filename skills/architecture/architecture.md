@@ -1,96 +1,109 @@
 # Architecture
 
-How to decide what to build, how to split it, and how to keep it
-understandable. Language-independent. In Go, the go-conventions skill
-holds the concrete package rules; this guide gives the reasoning behind
-them and covers the cases they don't.
+Start with the change someone needs to make. Which decisions must
+they understand, and which can the code make for them? For Go projects,
+follow the concrete package rules in `go-conventions` when installed.
 
 ## Start from value
 
-- **Name who benefits and how** before designing anything. Value is
-  always judged by someone: the end user, a teammate who consumes your
-  output, or you (a tool that speeds up your own work counts when it
-  serves a link in that chain). Work with no beneficiary is waste.
-- **Protective features are worth what they protect.** Login,
-  permissions, and validation have no value of their own; weigh them
-  by what they guard and for whom.
-- **Look for a way to get the value without the mechanism.** Public
-  data needs no login; an intranet or an auth proxy can stand in for
-  one. Not building something is often the best design.
-- **Build the most valuable thing you can finish now,** not the
-  easiest. Starting with gatekeepers (login, user management,
-  multi-tenancy) delays everything behind them and invites side
-  features.
-- **Decompose by crossing out.** Sketch the parts and their
-  dependencies, then remove what can be deferred, mocked, done by other
-  means, or lived without. Order what remains. When two items tie,
-  pick the least understood or the easiest; an order beats no order.
-- **Ship small increments.** Large changes hide mistakes of
-  adaptation: code that works but does not meet the users' needs.
+- **Name who benefits and how.** Describe what a user or teammate
+  can do after the change. Use that outcome to decide what to build
+  first and what to leave out.
+- **Identify constraints before cutting scope.** Decide who owns the
+  data, who may act on it and which inputs are valid. A shared service
+  may need tenant isolation in its first storage schema even if tenant
+  administration can wait.
+- **Look for a simpler way to meet the requirement.** A public catalog
+  might allow anonymous reads while restricting edits. A trusted proxy
+  can authenticate editors. Accept identity only through a trusted
+  path and check each editor's permissions. An intranet alone
+  establishes neither identity nor permission.
+- **Decompose by crossing out.** Sketch the parts and their dependencies.
+  Defer optional work or use a stand-in to test an idea in isolation.
+  Keep the safeguards each shipped increment needs. Pick the most
+  valuable usable increment you can finish now. If two tie, favor the
+  one that resolves an uncertainty affecting the rest.
 
 ## Building one piece
 
-1. **Spike.** Split the piece into 2 to 4 changes. Sketch the types,
-   signatures, and one usage site (a `main` or a test) before
-   implementing. The sketch need not run and is not a commitment.
-2. **Design it twice.** For any interface others will depend on,
-   sketch at least two different shapes and compare them before
-   choosing.
-3. **Stiffen.** Implement and test. Treat friction as design feedback:
-   a name that reads wrong at the call site (`status == Created` vs
-   `status == Open`), a fuzzy noun (`Manager` for what is a
-   `Tracker`), code that is hard to write correctly, a test that
-   exposes two names for one thing.
-4. **Clean up.** Fix the small mistakes visible from the whole. When a
-   name is unclear and you lack the information to fix it, leave a
-   TODO and move on rather than blocking.
+- **Spend effort where reversal costs most.** Compare alternatives for
+  consequential or uncertain decisions, especially public APIs,
+  persistent formats, protocols and ownership boundaries. Try the same
+  caller against each design. Ask who would need to migrate if you
+  changed your mind.
+- **Sketch a call site** when the interface is unclear. A test or a
+  short example can expose awkward types and signatures before you
+  commit to an implementation.
+- **Keep a coherent change together.** Split it where you can test an
+  assumption or deliver a useful result independently.
+- **Treat friction as design feedback.** If `status == Created` looks
+  wrong at the call site, check whether callers mean `Open`. Read the
+  callers, tests and domain vocabulary before renaming. Leave a TODO
+  only for a specific unresolved decision. Say what would settle it.
 
-Start a grouping one notch larger than needed: one package where two
-seem likely. Splitting it once the boundary is clear is easy. Merging
-small groupings is harder, because by then the code has grown around
-the boundary: exported names, interfaces at the seam, types duplicated
-on both sides.
+When two pieces of private code change together, start with one package.
+Before splitting, check for dependency cycles, shared types and external
+callers. Once clients import a package or store its types, moving it may
+require a compatibility layer or data migration.
 
 ## Complexity
 
-Complexity is anything that makes a system hard to understand or
-change. It shows up as change amplification (one change touches many
-places), cognitive load (much to know before changing anything), and
-unknown unknowns (no way to tell what must change). Its causes are
-dependencies and obscurity.
+Trace one likely change through the code. How many places need edits
+(change amplification)? How many facts must the reader keep in mind
+(cognitive load)? Which dependencies could they miss?
 
-- **Invest a little in design with every change.** Patching each change
-  in the quickest way adds complexity that no single patch shows. The
-  smallest diff in the wrong place is a second problem.
-- **Prefer deep modules:** a small interface over a lot of
-  functionality. A module whose interface is about as complex as its
-  implementation (a thin wrapper, a pass-through method, a one-method
-  class per step) costs more than it hides.
-- **Hide design decisions.** When two modules both know the same
-  decision (a file format, a protocol detail, an ordering rule),
-  that is information leakage: merge them or move the knowledge
-  behind one interface.
-- **Split by knowledge, not by time.** Read, modify, and write steps
-  that share a format belong together; splitting them by execution
-  order leaks the format into all three.
-- **Make interfaces somewhat general.** Cover the current needs with
-  the simplest interface that would also fit the near-term ones;
-  implement only what is needed now. Special-purpose code (UI quirks,
-  one caller's edge case) stays out of general modules.
-- **Each layer needs its own abstraction.** Pass-through methods and
-  variables threaded through layers that ignore them mean the split is
-  wrong.
-- **Pull complexity down.** A module should handle a hard case itself
-  rather than export a config knob or an error for every caller to
-  handle.
-- **Define errors out of existence.** Choose semantics where the error
-  case cannot happen: deleting a missing key is a no-op, a range past
-  the end is clamped. Handle the remaining errors in one place, and
-  crash on rare unrecoverable ones instead of threading them
-  everywhere.
-- **Hard to name or hard to describe means a design problem.** If an
-  interface comment can't say what the module does without describing
-  how, the abstraction is wrong. Write that comment before the code.
+- **Prefer deep modules.** Compare what callers get with everything
+  they must know. Count ordering rules, ownership, invariants, failure
+  modes and setup alongside types and signatures. Even a single method
+  can require callers to understand the entire implementation.
+- **Hide design decisions.** If changing a file format requires edits
+  to every reader and writer, give one module responsibility for the
+  format. Independent clients and servers can share a protocol by
+  design. Document that contract and check that both sides honor it.
+- **Group code by what it needs to know.** Reading, modifying and
+  writing a record happen at different times. Keep the parts that
+  depend on its encoding together.
+- **Generalize for a concrete use.** Name the other caller or upcoming
+  change that benefits from a broader interface. Keep one caller's
+  special cases local and implement only the behavior needed today.
+- **Check what a layer contributes.** A forwarding method can preserve
+  compatibility or isolate a dependency. Intermediate functions may
+  need to pass cancellation and deadlines along, as with Go's
+  `context.Context`. Consider removing a layer if it adds navigation
+  without hiding a decision or protecting a contract.
+- **Separate mechanism from policy.** Handle common mechanics once.
+  Leave retry budgets, transaction boundaries and acceptable data loss
+  with the caller that knows the consequences.
+- **Choose error semantics deliberately.** A missing key satisfies
+  "make this absent" but fails "remove this and return its old value".
+  Preserve the contract callers depend on. Check callers and tests
+  before changing which failures they can observe.
+- **Handle failure at the right boundary.** Libraries return operational
+  errors so callers can decide how to recover. An application can
+  refuse to start if it cannot load required configuration. Reserve
+  panics for broken program invariants.
+- **Describe the promise.** Try writing the interface comment before
+  the code. If it has to explain the implementation, look for a
+  decision the module could hide.
+
+### Reading a versioned record
+
+Suppose every caller reads a header, checks the payload and chooses a
+decoder. Adding a format version means finding every copy of this code.
+
+```text
+header = readHeader(stream)
+checkLength(header.length, maxRecordSize)
+payload = readExactly(stream, header.length)
+verifyChecksum(payload, header.checksum)
+record = decoderFor(header.version).decode(payload)
+```
+
+Replace those calls with `record = readRecord(stream)`. The reader
+validates and decodes one record or returns an error. The caller still
+owns the stream and decides how to handle a corrupt record. Adding a
+version now changes the reader and its tests. Keep header access for
+callers that only need metadata so they can skip decoding the payload.
 
 ## Readability
 
@@ -116,17 +129,18 @@ level is a context they must keep in mind.
   attention even when skipped.
 - **Prefer positive conditions;** negation is slower to read. Handle
   edge cases first and return, so the main path reads in one context.
-- **Judge state by its interactions,** not by the count of mutations.
-  A global is a problem when it changes at a distance; one set once at
-  startup is not.
+- **Make shared dependencies visible.** A global set once at startup
+  can still couple tests or prevent two instances from using different
+  settings. Pass dependencies explicitly when callers need isolation.
 - **Comments give what the code can't:** why this approach, what to
   watch when changing it, what an interface promises. A comment that
   translates the code into English is noise.
 
 ## Code organization
 
-- **Below about 30K lines, organization barely matters.** Don't build
-  elaborate structure for a small project.
+- **Match boundaries to the cost of change.** Keep the layout simple
+  where related code changes together. Even a small library needs a
+  clear public surface when other projects depend on it.
 - **Every organization helps some questions and hurts others.** Pick
   by what people will look for. Organize the ideas, not the files.
 - **Use the ecosystem's canonical layout** unless a custom one is
@@ -157,13 +171,23 @@ level is a context they must keep in mind.
 
 ## Reviewing a design
 
-Ask, and report every answer that shows a problem:
+Use these questions to investigate the design. Check suspicious patterns
+against the requirements, callers, tests or a concrete usage scenario.
 
-- Who benefits from this, and could the value come without building it?
-- What was deferred, and is anything built before the thing it serves?
-- Which modules are shallow? Where do pass-through methods appear?
-- Which design decisions are known in more than one place?
-- What would a reader have to jump between to understand one change?
-- Which names are vague, ambiguous, or different for the same concept?
-- Which errors could be defined away?
-- Was a second design considered for the main interfaces?
+- Who benefits, and could a smaller change deliver the same outcome?
+- Which constraints must hold from the first release? What can wait?
+- Which decision would be hardest to reverse? Who would have to migrate?
+- What must callers know to use an interface correctly? What does each
+  forwarding layer protect?
+- Which implementation decisions must change in several places?
+- Where must a reader jump to understand one change? Which names obscure
+  the domain concepts?
+- Which failures must callers distinguish? Who decides how to recover?
+- Would a different interface simplify a specific caller? What would
+  that alternative cost?
+
+Report every supported problem. Point to the relevant code or design
+decision, show the cost to an affected caller or maintainer and suggest
+a concrete improvement. Where evidence is missing, state the open
+question. A diff alone cannot tell you which alternatives the author
+considered.
