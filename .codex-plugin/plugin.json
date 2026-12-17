@@ -14,7 +14,7 @@
 	"interface": {
 		"displayName": "eek",
 		"shortDescription": "Egon Elbre's agent skills",
-		"longDescription": "The agent skills Egon Elbre uses. Currently Go conventions plus guides for refactoring, benchmarking, profiling, compiler diagnostics, dependency analysis, vulnerability scanning, and dead-code detection.",
+		"longDescription": "Egon Elbre's skills for software architecture and parallel code review, plus Go conventions and guides for refactoring, benchmarking, profiling, compiler diagnostics, dependency analysis, vulnerability scanning and dead-code detection.",
 		"developerName": "Egon Elbre",
 		"category": "Developer Tools",
 		"capabilities": ["Instructions"],

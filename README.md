@@ -44,7 +44,7 @@ Skill for [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode), which 
 
 ### [architecture.md](skills/architecture/architecture.md)
 
-Design guidance: build the most valuable thing first, deep modules and information hiding, readability limits, and the trade-offs between ways of organizing code.
+Design and review software around the changes callers need. Decide what to build first, compare module boundaries and weigh the cost of changing an interface later.
 
 ### [review.md](skills/review/review.md)
 
