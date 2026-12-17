@@ -165,17 +165,50 @@ func openSkillsDir(scope string) (*os.Root, error) {
 	return os.OpenRoot(dir)
 }
 
-func install(root *os.Root, name string, files map[string][]byte) error {
-	if err := root.RemoveAll(name); err != nil {
+func install(root *os.Root, name string, files map[string][]byte) (err error) {
+	// Creating the staging directory reserves this skill for one installer.
+	work := "." + name + ".install"
+	if err := root.Mkdir(work, 0o700); err != nil {
 		return err
 	}
-	if err := root.Mkdir(name, 0o755); err != nil {
+	keepBackup := false
+	defer func() {
+		if !keepBackup {
+			err = errors.Join(err, root.RemoveAll(work))
+		}
+	}()
+
+	info, err := root.Lstat(name)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if info != nil && !info.IsDir() {
+		return fmt.Errorf("refusing to replace non-directory %q", name)
+	}
+
+	next := filepath.Join(work, "new")
+	if err := root.Mkdir(next, 0o755); err != nil {
 		return err
 	}
 	for file, data := range files {
-		if err := root.WriteFile(filepath.Join(name, file), data, 0o644); err != nil {
+		if err := root.WriteFile(filepath.Join(next, file), data, 0o644); err != nil {
 			return err
 		}
+	}
+
+	if info == nil {
+		return root.Rename(next, name)
+	}
+	old := filepath.Join(work, "old")
+	if err := root.Rename(name, old); err != nil {
+		return err
+	}
+	if err := root.Rename(next, name); err != nil {
+		if restoreErr := root.Rename(old, name); restoreErr != nil {
+			keepBackup = true
+			return errors.Join(err, fmt.Errorf("restore from %q: %w", filepath.Join(root.Name(), old), restoreErr))
+		}
+		return err
 	}
 	return nil
 }

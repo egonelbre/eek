@@ -203,3 +203,73 @@ func TestInstallLinkedSkillsDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestInstallPreservesExistingFiles(t *testing.T) {
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+
+	const name = "architecture"
+	if err := root.WriteFile(name, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := install(root, name, map[string][]byte{"SKILL.md": {}}); err == nil {
+		t.Error("replaced a regular file")
+	}
+	if data, err := root.ReadFile(name); err != nil || string(data) != "mine" {
+		t.Errorf("existing file = %q, %v", data, err)
+	}
+}
+
+func TestInstallKeepsPreviousSkillOnFailure(t *testing.T) {
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+
+	const name = "architecture"
+	if err := install(root, name, map[string][]byte{"SKILL.md": []byte("previous")}); err != nil {
+		t.Fatal(err)
+	}
+	// The missing parent forces a write error even when running as root.
+	if err := install(root, name, map[string][]byte{"missing/file": {}}); err == nil {
+		t.Fatal("expected write error")
+	}
+	if data, err := root.ReadFile(filepath.Join(name, "SKILL.md")); err != nil || string(data) != "previous" {
+		t.Errorf("previous skill = %q, %v", data, err)
+	}
+
+	if err := root.Mkdir(".architecture.install", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := install(root, name, map[string][]byte{"SKILL.md": []byte("other")}); err == nil {
+		t.Error("overlapping install succeeded")
+	}
+	if data, err := root.ReadFile(filepath.Join(name, "SKILL.md")); err != nil || string(data) != "previous" {
+		t.Errorf("concurrent install changed skill to %q, %v", data, err)
+	}
+}
+
+func TestInstallLeavesSymlinkTargetAlone(t *testing.T) {
+	isolateInstall(t)
+	dir := filepath.Join(".claude", "skills", "gorelo")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(t.TempDir(), "notes")
+	if err := os.WriteFile(outside, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "SKILL.md")); err != nil {
+		t.Skip(err)
+	}
+	if err := run([]string{"install", "--local", "gorelo"}); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(outside); err != nil || string(data) != "mine" {
+		t.Errorf("linked file = %q, %v", data, err)
+	}
+}
