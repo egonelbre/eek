@@ -1,7 +1,7 @@
 {
 	"name": "eek",
 	"version": "0.1.0",
-	"description": "Go coding conventions plus guides for the refactoring, benchmarking and other tools.",
+	"description": "The agent skills Egon Elbre uses.",
 	"author": { "name": "Egon Elbre" },
 	"homepage": "https://github.com/egonelbre/eek",
 	"license": "Unlicense",

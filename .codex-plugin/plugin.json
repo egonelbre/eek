@@ -1,7 +1,7 @@
 {
 	"name": "eek",
 	"version": "0.1.0",
-	"description": "Go coding conventions and workflows for Go development tools.",
+	"description": "The agent skills Egon Elbre uses.",
 	"author": {
 		"name": "Egon Elbre",
 		"url": "https://github.com/egonelbre"
@@ -9,12 +9,12 @@
 	"homepage": "https://github.com/egonelbre/eek",
 	"repository": "https://github.com/egonelbre/eek",
 	"license": "Unlicense",
-	"keywords": ["go", "golang", "development"],
+	"keywords": ["skills", "go", "development"],
 	"skills": "./skills/",
 	"interface": {
 		"displayName": "eek",
-		"shortDescription": "Go conventions and development tool workflows",
-		"longDescription": "Conventions for writing Go plus workflows for refactoring, benchmarking, profiling, diagnostics, dependency analysis, vulnerability scanning, and dead-code detection.",
+		"shortDescription": "Egon Elbre's agent skills",
+		"longDescription": "The agent skills Egon Elbre uses. Currently Go conventions plus guides for refactoring, benchmarking, profiling, compiler diagnostics, dependency analysis, vulnerability scanning, and dead-code detection.",
 		"developerName": "Egon Elbre",
 		"category": "Developer Tools",
 		"capabilities": ["Instructions"],

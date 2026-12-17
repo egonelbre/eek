@@ -1,12 +1,12 @@
 {
 	"name": "eek",
-	"description": "LLM-facing skills for Go projects: conventions, gorelo, ixdiff.",
+	"description": "Egon Elbre's agent skills.",
 	"owner": { "name": "Egon Elbre" },
 	"plugins": [
 		{
 			"name": "eek",
 			"source": "./",
-			"description": "Go coding conventions plus guides for the gorelo refactoring and ixdiff assembly-comparison CLIs."
+			"description": "The agent skills Egon Elbre uses."
 		}
 	]
 }

@@ -2,7 +2,7 @@
 
 ## Repository
 
-eek is a set of LLM-facing skills for Go projects. It ships as a Claude
+eek is Egon Elbre's personal collection of agent skills. It ships as a Claude
 Code plugin, a Codex plugin, and a Go installer (`main.go`).
 
 - Each skill lives in `skills/<name>/` with `SKILL.md` (frontmatter and a

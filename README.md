@@ -1,10 +1,12 @@
 # eek
 
-LLM-facing skills for Go projects. The convention rules assume Go 1.25+ and cover only items that override or disambiguate LLM defaults.
+The agent skills I use, packaged for Claude Code and Codex.
+
+## Go
 
 ### [go-conventions.md](skills/go-conventions/go-conventions.md)
 
-The base rules for all Go code: naming, package structure, construction, error handling, resources, context, concurrency, logging, common traps, testing, security. Every rule lives here and only here.
+The base rules for all Go code, assuming Go 1.25+: naming, package structure, construction, error handling, resources, context, concurrency, logging, common traps, testing, security. Every rule lives here and only here.
 
 ### [gorelo.md](skills/gorelo/gorelo.md)
 

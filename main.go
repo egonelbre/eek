@@ -1,4 +1,4 @@
-// Command eek installs the convention files as Claude Code skills.
+// Command eek installs the skills into a Claude Code skills directory.
 package main
 
 import (
