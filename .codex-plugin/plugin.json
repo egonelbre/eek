@@ -20,8 +20,8 @@
 		"capabilities": ["Instructions"],
 		"websiteURL": "https://github.com/egonelbre/eek",
 		"defaultPrompt": [
-			"Apply the Go conventions while working on this codebase.",
-			"Choose the right Go diagnostic tool for this task."
+			"Apply the relevant eek skills while working on this codebase.",
+			"Which eek skill fits this task?"
 		]
 	}
 }
