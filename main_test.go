@@ -10,6 +10,16 @@ import (
 	"testing"
 )
 
+func isolateInstall(t *testing.T) string {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	home := t.TempDir()
+	for _, key := range []string{"HOME", "USERPROFILE", "home"} {
+		t.Setenv(key, home)
+	}
+	return home
+}
+
 func TestSkillsMatchInstallers(t *testing.T) {
 	read := func(path string) string {
 		t.Helper()
@@ -62,7 +72,7 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		t.Errorf("installer skills = %v, want %v", got, names)
 	}
 
-	t.Chdir(t.TempDir())
+	isolateInstall(t)
 	args := []string{"install", "--local"}
 	for key := range selections {
 		if !strings.Contains(usage, "\n  "+key+" ") {
@@ -89,7 +99,7 @@ func TestSkillsMatchInstallers(t *testing.T) {
 }
 
 func TestInstallReplacesSkill(t *testing.T) {
-	t.Chdir(t.TempDir())
+	isolateInstall(t)
 	stale := filepath.Join(".claude", "skills", "gorelo", "old.md")
 	if err := os.MkdirAll(filepath.Dir(stale), 0o755); err != nil {
 		t.Fatal(err)
@@ -123,5 +133,73 @@ func TestSkillNamesDropsRepeats(t *testing.T) {
 	}
 	if want := []string{"go-conventions", "gorelo"}; !slices.Equal(got, want) {
 		t.Errorf("skillNames = %v, want %v", got, want)
+	}
+}
+
+func TestInstallDefaultsAndScope(t *testing.T) {
+	for _, scope := range []string{"--local", "--global"} {
+		t.Run(scope, func(t *testing.T) {
+			home := isolateInstall(t)
+			target, other := ".", home
+			if scope == "--global" {
+				target, other = other, target
+			}
+			if err := run([]string{"install", scope}); err != nil {
+				t.Fatal(err)
+			}
+			entries, err := os.ReadDir(filepath.Join(target, ".claude", "skills"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, entry := range entries {
+				got = append(got, entry.Name())
+			}
+			if !slices.Equal(got, []string{"architecture", "go-conventions", "gorelo"}) {
+				t.Errorf("default install = %v", got)
+			}
+			if _, err := os.Stat(filepath.Join(other, ".claude")); !os.IsNotExist(err) {
+				t.Errorf("install touched other scope: %v", err)
+			}
+		})
+	}
+}
+
+func TestInstallRejectsRelativeHome(t *testing.T) {
+	isolateInstall(t)
+	for _, key := range []string{"HOME", "USERPROFILE", "home"} {
+		t.Setenv(key, ".")
+	}
+	if err := run([]string{"install", "--global", "go"}); err == nil {
+		t.Error("accepted a relative home")
+	}
+	if _, err := os.Stat(".claude"); !os.IsNotExist(err) {
+		t.Errorf("global install touched project: %v", err)
+	}
+}
+
+func TestInstallLinkedSkillsDirectory(t *testing.T) {
+	home := isolateInstall(t)
+	outside := t.TempDir()
+	for _, base := range []string{".", home} {
+		dir := filepath.Join(base, ".claude")
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, filepath.Join(dir, "skills")); err != nil {
+			t.Skip(err)
+		}
+	}
+	if err := run([]string{"install", "--local", "gorelo"}); err == nil {
+		t.Error("followed local link outside project")
+	}
+	if _, err := os.Stat(filepath.Join(outside, "gorelo")); !os.IsNotExist(err) {
+		t.Errorf("local install touched external directory: %v", err)
+	}
+	if err := run([]string{"install", "--global", "gorelo"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(outside, "gorelo", "SKILL.md")); err != nil {
+		t.Fatal(err)
 	}
 }

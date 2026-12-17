@@ -67,21 +67,7 @@ func run(args []string) error {
 		fmt.Println(usage)
 		return nil
 	}
-	if len(args) < 2 || args[0] != "install" {
-		return errors.New(usage)
-	}
-
-	var skillsDir string
-	switch args[1] {
-	case "--global":
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return fmt.Errorf("finding home directory: %w", err)
-		}
-		skillsDir = filepath.Join(home, ".claude", "skills")
-	case "--local":
-		skillsDir = filepath.Join(".claude", "skills")
-	default:
+	if len(args) < 2 || args[0] != "install" || (args[1] != "--global" && args[1] != "--local") {
 		return errors.New(usage)
 	}
 
@@ -96,13 +82,19 @@ func run(args []string) error {
 		return err
 	}
 
+	root, err := openSkillsDir(args[1])
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
 	for _, name := range names {
-		dir := filepath.Join(skillsDir, name)
+		dir := filepath.Join(root.Name(), name)
 		files, err := skillFiles(name)
 		if err != nil {
 			return err
 		}
-		if err := install(skillsDir, name, files); err != nil {
+		if err := install(root, name, files); err != nil {
 			return fmt.Errorf("installing skill %q: %w", name, err)
 		}
 
@@ -143,19 +135,37 @@ func skillFiles(name string) (map[string][]byte, error) {
 	return files, nil
 }
 
-// install replaces skillsDir/name with files, so files dropped from a
-// skill don't linger. The removal and writes go through os.Root, so they
-// can't follow a symlink out of skillsDir; skillsDir itself may be a
-// symlink, as with a ~/.claude kept in a dotfiles repository.
-func install(skillsDir, name string, files map[string][]byte) error {
-	if err := os.MkdirAll(skillsDir, 0o755); err != nil {
-		return err
+func openSkillsDir(scope string) (*os.Root, error) {
+	dir := filepath.Join(".claude", "skills")
+	if scope == "--local" {
+		// Project links must stay inside the project.
+		project, err := os.OpenRoot(".")
+		if err != nil {
+			return nil, err
+		}
+		defer project.Close()
+		if err := project.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
+		return project.OpenRoot(dir)
 	}
-	root, err := os.OpenRoot(skillsDir)
+
+	// A user may keep ~/.claude in a separate dotfiles repository.
+	home, err := os.UserHomeDir()
 	if err != nil {
-		return err
+		return nil, fmt.Errorf("finding home directory: %w", err)
 	}
-	defer root.Close()
+	if !filepath.IsAbs(home) {
+		return nil, fmt.Errorf("home directory %q must be absolute", home)
+	}
+	dir = filepath.Join(home, dir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	return os.OpenRoot(dir)
+}
+
+func install(root *os.Root, name string, files map[string][]byte) error {
 	if err := root.RemoveAll(name); err != nil {
 		return err
 	}
