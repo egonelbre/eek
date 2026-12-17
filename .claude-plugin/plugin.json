@@ -3,6 +3,6 @@
 	"version": "0.4.0",
 	"description": "LLM skills",
 	"author": { "name": "Egon Elbre" },
-	"homepage": "https://github.com/egonelbre/go-skills",
+	"homepage": "https://github.com/egonelbre/eek",
 	"license": "Unlicense"
 }

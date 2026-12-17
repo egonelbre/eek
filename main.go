@@ -15,9 +15,9 @@ import (
 var skillsFS embed.FS
 
 const usage = `usage:
-  go run github.com/egonelbre/go-skills@latest install --global [skill ...]
+  go run github.com/egonelbre/eek@latest install --global [skill ...]
       install for all projects (~/.claude/skills)
-  go run github.com/egonelbre/go-skills@latest install --local [skill ...]
+  go run github.com/egonelbre/eek@latest install --local [skill ...]
       install for the current project (./.claude/skills)
 
 Skills:

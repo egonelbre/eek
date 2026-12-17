@@ -62,9 +62,9 @@ Use `/nfix` for a standalone install, `/eek:nfix` for the Claude Code plugin or 
 
 ## Upgrading from go-skills
 
-The repository is still `egonelbre/go-skills`. The plugin and marketplace
-now use the name `eek`. Remove the old registration before installing eek
-so the agent loads each skill once.
+The repository, plugin and marketplace now use the name `eek`.
+Remove the old registration before installing eek so the agent loads
+each skill once.
 
 For Codex, run `codex plugin remove go-skills@go-skills` followed by
 `codex plugin marketplace remove go-skills`. For Claude Code, run
@@ -87,10 +87,10 @@ each skill once.
 ## Install in Codex
 
 To install from a checkout, use its absolute path in place of
-`egonelbre/go-skills` in either marketplace command.
+`egonelbre/eek` in either marketplace command.
 
 ```bash
-codex plugin marketplace add egonelbre/go-skills
+codex plugin marketplace add egonelbre/eek
 codex plugin add eek@eek
 ```
 
@@ -99,7 +99,7 @@ codex plugin add eek@eek
 Run these as two separate commands (pasting both lines at once won't work):
 
 ```
-/plugin marketplace add egonelbre/go-skills
+/plugin marketplace add egonelbre/eek
 ```
 
 ```
@@ -109,16 +109,16 @@ Run these as two separate commands (pasting both lines at once won't work):
 Or non-interactively from a terminal:
 
 ```
-claude plugin marketplace add egonelbre/go-skills
+claude plugin marketplace add egonelbre/eek
 claude plugin install eek@eek
 ```
 
 ## Install as a Claude Code skill
 
 ```bash
-go run github.com/egonelbre/go-skills@latest install --global           # default set, all projects
-go run github.com/egonelbre/go-skills@latest install --local            # default set, current project
-go run github.com/egonelbre/go-skills@latest install --local go pprof   # pick explicitly
+go run github.com/egonelbre/eek@latest install --global           # default set, all projects
+go run github.com/egonelbre/eek@latest install --local            # default set, current project
+go run github.com/egonelbre/eek@latest install --local go pprof   # pick explicitly
 ```
 
 From a checkout, run `go run . install --global`. Run `go run . --help`

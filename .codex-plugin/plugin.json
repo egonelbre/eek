@@ -6,8 +6,8 @@
 		"name": "Egon Elbre",
 		"url": "https://github.com/egonelbre"
 	},
-	"homepage": "https://github.com/egonelbre/go-skills",
-	"repository": "https://github.com/egonelbre/go-skills",
+	"homepage": "https://github.com/egonelbre/eek",
+	"repository": "https://github.com/egonelbre/eek",
 	"license": "Unlicense",
 	"keywords": ["skills", "go", "development"],
 	"skills": "./skills/",
@@ -18,7 +18,7 @@
 		"developerName": "Egon Elbre",
 		"category": "Developer Tools",
 		"capabilities": ["Instructions"],
-		"websiteURL": "https://github.com/egonelbre/go-skills",
+		"websiteURL": "https://github.com/egonelbre/eek",
 		"defaultPrompt": [
 			"Apply the relevant eek skills while working on this codebase.",
 			"Which eek skill fits this task?"
