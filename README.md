@@ -46,10 +46,30 @@ Skill for [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode), which 
 
 Parallel code review: `/review N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/review 10 current branch`, `/review 6 ./feature/folder`.
 
+## Upgrading from go-skills
+
+The repository is still `egonelbre/go-skills`. The plugin and marketplace
+now use the name `eek`. Remove the old registration before installing eek
+so the agent loads each skill once.
+
+For Codex, run `codex plugin remove go-skills@go-skills` followed by
+`codex plugin marketplace remove go-skills`. For Claude Code, run
+`claude plugin uninstall go-skills@go-skills --keep-data` followed by
+`claude plugin marketplace remove go-skills` in the original scope.
+
+For standalone installs, replace `diagnostics` with `performance` in
+scripts and drop `encore`. Install `performance` to get `go-performance`.
+The installer updates only the selected skills. Move old
+`compiler-diagnostics` and `encore-conventions` folders out of
+`.claude/skills` or `~/.claude/skills`, keeping any local edits.
+
 ## Install in Codex
 
+To install from a checkout, use its absolute path in place of
+`egonelbre/go-skills` in either marketplace command.
+
 ```bash
-codex plugin marketplace add egonelbre/eek
+codex plugin marketplace add egonelbre/go-skills
 codex plugin add eek@eek
 ```
 
@@ -58,7 +78,7 @@ codex plugin add eek@eek
 Run these as two separate commands (pasting both lines at once won't work):
 
 ```
-/plugin marketplace add egonelbre/eek
+/plugin marketplace add egonelbre/go-skills
 ```
 
 ```
@@ -68,19 +88,21 @@ Run these as two separate commands (pasting both lines at once won't work):
 Or non-interactively from a terminal:
 
 ```
-claude plugin marketplace add egonelbre/eek
+claude plugin marketplace add egonelbre/go-skills
 claude plugin install eek@eek
 ```
 
 ## Install as a Claude Code skill
 
 ```bash
-go run github.com/egonelbre/eek@latest install --global                # default set (go + gorelo), all projects
-go run github.com/egonelbre/eek@latest install --local                 # default set, current project
-go run github.com/egonelbre/eek@latest install --local go pprof         # pick explicitly
+go run github.com/egonelbre/go-skills@latest install --global                # default set (go + gorelo), all projects
+go run github.com/egonelbre/go-skills@latest install --local                 # default set, current project
+go run github.com/egonelbre/go-skills@latest install --local go pprof         # pick explicitly
 ```
 
-Or from a clone: `go run . install --global`. Skills: `go` (base conventions), plus one per tool guide. Run `go run . install` without arguments to see the list. With no skills listed, the default set `go gorelo` is installed. Re-run to update.
+From a checkout, run `go run . install --global`. Run `go run . install`
+to see the selectors. Both scopes default to `go gorelo`. Repeat the
+install command with the same selectors to update those skills.
 
 ## Manual usage
 

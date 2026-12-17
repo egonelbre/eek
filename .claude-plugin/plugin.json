@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "The agent skills Egon Elbre uses.",
 	"author": { "name": "Egon Elbre" },
-	"homepage": "https://github.com/egonelbre/eek",
+	"homepage": "https://github.com/egonelbre/go-skills",
 	"license": "Unlicense",
 	"skills": [
 		"./skills/go-conventions",
