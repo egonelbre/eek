@@ -1,5 +1,7 @@
 # Go Conventions
 
+These rules assume Go 1.25 or newer. Respect the project's minimum Go version.
+
 ## Guiding Principle
 
 Package structure exists to manage cognitive load. Working memory holds ~4 items. Every package boundary, import, and indirection is a cost. Organize for the humans reading the code, not for architectural purity. When a rule below doesn't clearly apply, choose whichever option minimizes the mental effort to understand and change the code.
@@ -48,7 +50,7 @@ Package structure exists to manage cognitive load. Working memory holds ~4 items
 ## Modern Syntax
 
 - **`for i := range 10`** over `for i := 0; i < 10; i++`.
-- **Loop variables are per-iteration.** Never emit the `x := x` capture line.
+- **Check how a loop declares its variables.** In Go 1.22 and later, `for _, x := range xs` gives each iteration its own `x`. With `for _, x = range xs`, closures share the existing variable. Capture its value before launching a goroutine.
 - **`any`** over `interface{}`.
 - **`//go:build linux || darwin`**, never the old `// +build` form.
 - **`min`/`max` builtins** over hand-rolled helpers.
@@ -104,15 +106,15 @@ Package structure exists to manage cognitive load. Working memory holds ~4 items
 - **Use the stdlib router.** `http.ServeMux` handles method-scoped patterns (`mux.HandleFunc("GET /users", ...)`), path parameters (`"GET /users/{id}"` via `r.PathValue("id")`), and wildcards (`"GET /files/{path...}"`). Don't add chi/gorilla for method + path routing; reach for them only for named route generation or regex constraints.
 - **Middleware is just a function:** `func(http.Handler) http.Handler`, composed by wrapping; the outermost runs first. Never import a middleware framework for what function composition already does.
 - **Set `http.Server` timeouts explicitly:** `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`. The zero-value server never times out; slow clients hold connections forever. `http.DefaultClient` has no timeout either; construct clients with one.
-- **Graceful shutdown for every server.** `signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)`; run `ListenAndServe` in a goroutine sending to an error channel; on `ctx.Done()`, call `srv.Shutdown` with a *fresh* `context.WithTimeout` (the signal context is already canceled). Long-lived handlers (SSE, websockets) must watch `r.Context()` or they hold shutdown until the drain deadline.
+- **Graceful shutdown for every server.** Use `signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)`. Run `ListenAndServe` in a goroutine that reports errors on a channel. On cancellation, give `srv.Shutdown` a fresh timeout context and wait for it to return. Signal SSE handlers separately or derive their request contexts from the shutdown signal via `Server.BaseContext`. Shutdown leaves active requests running and ignores hijacked WebSockets. Notify and drain those connections separately.
 
 ## Resource Management
 
 - **`defer Close()` immediately** after opening.
 - **Timeout every external call** with `context.WithTimeout`.
 - **Limit everything:** pool sizes, queue depths, buffers. Unbounded resources grow until crash.
-- **Stream large datasets.** Return `iter.Seq2[T, error]` or write directly to the response instead of accumulating slices. In iterators over `sql.Rows`, yield `rows.Err()` after the loop; otherwise early termination silently truncates.
-- **Stay in one string type.** `string` ↔ `[]byte` conversions allocate. Use `strings.Builder` for concatenation in loops; `[]rune` only when `len()` must count code points.
+- **Stream large datasets.** Return `iter.Seq2[T, error]` or write directly to the response. When iterating over `sql.Rows`, defer `rows.Close()` and return immediately if `yield` returns false. After `Next` returns false, yield any non-nil `rows.Err()`.
+- **Stay in one string type.** Converting between `string` and `[]byte` can allocate, though the compiler elides some copies. Use `strings.Builder` for repeated concatenation and `utf8.RuneCountInString` to count code points.
 - **`runtime.AddCleanup` over `runtime.SetFinalizer`.** It allows multiple cleanups per object, no resurrection risk, works with cycles.
 - **`defer f.Close()` without checking the error is fine for reads.** For writable files, check the `Close()` error; it can carry the final write failure.
 - **Retry via reusable helper** returning `iter.Seq[int]`, not inline retry loops:
@@ -163,7 +165,7 @@ Callers must check `ctx.Err()` after the loop, because cancellation can exit the
 - **Replace polling with notifications.** Sleep-check loops waste resources. Use a fence/barrier pattern: `sync.Once` + closed channel signals readiness without polling. Exception: external APIs you don't control.
 - **Avoid `sync.RWMutex`** unless benchmarks prove it helps. Reader lock acquisition mutates internal state, causing cache contention that often makes it slower than plain `sync.Mutex`.
 - **Place a mutex directly above the fields it guards** with a comment indicating the relationship.
-- **Name goroutines with `pprof.Labels`** for meaningful profiling output and stack traces.
+- **Label work in CPU and goroutine profiles.** Use `pprof.Do(ctx, pprof.Labels("task", name), fn)` to apply labels while `fn` runs. Goroutines started inside `fn` inherit the labels.
 - **Typed atomics:** `var n atomic.Int64; n.Add(1)`, never the function-based `atomic.AddInt64(&n, 1)` API. Also `atomic.Bool`, `atomic.Pointer[T]`.
 
 ## Logging
@@ -176,13 +178,13 @@ Callers must check `ctx.Err()` after the loop, because cancellation can exit the
 ## Common Traps
 
 - **Typed nil in interface:** `var e *MyError; return e` yields a non-nil `error`. Return literal `nil`.
-- **Nil maps panic on write.** Initialize with `make` or lazy-init in methods. (Nil maps/slices are safe to read, range, and `append`.)
-- **Slice aliasing:** `append` reuses the backing array when capacity allows, so the result can share memory with the input. Force a copy with `s[:len(s):len(s)]` or `slices.Clone`; return defensive copies from exported functions.
+- **Nil maps panic on write.** Initialize them before assigning entries. Lookups on nil maps and ranges over nil maps or slices are safe. You can append to a nil slice, but indexing it panics.
+- **Slice aliasing.** Use `slices.Clone(s)` for a shallow copy. `s[:len(s):len(s)]` shares existing elements and forces a new backing array only when an append grows the slice.
 - **Shadowing with `:=`:** `result, err := f()` inside a block creates a new `err`, silently breaking outer error handling.
 - **`defer` in a loop** runs at function exit, accumulating resources. Extract the loop body into a function. Defer arguments are evaluated at `defer` time, not at call time.
 - **Integer conversions truncate silently.** Bounds-check before narrowing (`math.MaxInt32`). Compare floats with an epsilon, never `==`. Guard against division by zero.
 - **Type assertions: always comma-ok.** `v, ok := x.(T)`; the bare form panics.
-- **Concurrent map access is a fatal runtime error**, not recoverable with `recover()`. Guard with a mutex.
+- **Synchronize map writes.** Concurrent reads are safe when nobody writes. Unsynchronized access involving a write can race even when the runtime reports no fatal error.
 - **Never copy sync types** (`Mutex`, `WaitGroup`, `Once`). Use pointer receivers and pass by pointer.
 - **JSON:** numbers decode into `any` as `float64`; unexported fields are silently ignored with no error.
 - **`time.Time`: compare with `.Equal()`**, never `==`, which includes the monotonic clock reading.
@@ -194,13 +196,13 @@ Callers must check `ctx.Err()` after the loop, because cancellation can exit the
 
 ## Debugging
 
-- **The toolchain is not the problem.** The build cache invalidates itself; never suggest `go clean -cache`. If an error persists after an edit: the edit didn't fix the logic, it's in the wrong file, a second call site has the same bug, or the error comes from another code path. Verify with a print at the exact site.
+- **Check the failing code path first.** Go tracks source and compiler changes automatically. If an edit seems to have no effect, verify which file and call site ran. The build cache can miss changes to C libraries used through cgo. In that case, rebuild with `-a` or run `go clean -cache`.
 
 ## Testing
 
 - **Name tests like bug reports.** `TestOrderService_Cancel_RefundsPartialShipment`, not `TestCancel` or `TestSuccess`. The name should tell you what broke without reading the body.
 - **Table-driven tests** with named subtests via `t.Run`. The loop body must be trivial (~10 lines, no branching). If you have `if tt.shouldX` conditionals, use separate subtests instead.
-- **Use `cmp.Diff`/`cmp.Equal`** for comparing structs, not `reflect.DeepEqual`. Compare full structures, not field-by-field.
+- **Compare full structs** with `cmp.Diff` or `cmp.Equal` from `github.com/google/go-cmp/cmp`. The standard library's `cmp` package provides `cmp.Or` and ordering helpers.
 - **No assertion libraries.** No testify. Use `cmp` and standard `if` checks.
 - **Use `t.Cleanup()` over `defer`** for test resource teardown. It runs even after `t.FailNow()` and is scoped to the test, not the function.
 - **Mock interfaces, not concrete types.**
@@ -211,8 +213,8 @@ Callers must check `ctx.Err()` after the loop, because cancellation can exit the
 - **Keep unit tests fast (< 1ms).**
 - **`t.Context()`** instead of `context.Background()` in tests. It is canceled automatically when the test ends.
 - **`b.Loop()`** instead of the classic `for i := 0; i < b.N; i++` benchmark loop. It is more accurate and prevents the compiler optimizing the call away.
-- **`testing/synctest`** for concurrent code: fake clock, deterministic. Never `time.Sleep` to "wait for a goroutine" in a test.
-- **`t.Chdir(dir)`** to change working directory for a test. It restores automatically.
+- **Use `testing/synctest`** for fake time and `synctest.Wait()` for quiescence. Goroutine scheduling can still vary. Avoid sleeps as synchronization.
+- **Use `t.Chdir(dir)` only in sequential tests with no parallel ancestors.** It changes the working directory for the whole process and restores it during cleanup.
 - **Golden files in `testdata/`** for large inputs/outputs; `go test` ignores that directory.
 - **`go vet ./...` and `go test -race ./...` in CI.**
 
@@ -233,7 +235,7 @@ Follow [Go's conventions](https://go.dev/wiki/CommitMessage). If the project has
 - **AES-GCM for encryption** (authenticated), never ECB, never CBC alone.
 - **bcrypt or argon2id for passwords**, never MD5/SHA1/plain SHA-256.
 - **`crypto/subtle.ConstantTimeCompare`** for comparing secrets; `==` leaks timing.
-- **Path traversal:** use `os.Root` for scoped filesystem access, or verify the joined path still has the base directory as a prefix. `filepath.Join` cleans but doesn't confine.
+- **Confine file access with `os.Root`.** Open the base directory with `os.OpenRoot`, defer its close and use root-relative operations. A string prefix check can accept sibling directories and misses symlink traversal.
 - **Never hardcode secrets.** Load from environment or secret manager. `.gitignore` must exclude `.env`, `*.key`, `*.pem`.
 - **Never expose technical errors to users.** Generic messages; log details server-side.
 - **`govulncheck ./...` in CI** for known vulnerabilities in dependencies.
