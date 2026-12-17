@@ -14,6 +14,10 @@ go test -run='^$' -bench='^BenchmarkX$' -benchmem \
     -cpuprofile=new.cpu -memprofile=new.mem -o new.test ./pkg
 ```
 
+If `BenchmarkX` uses `b.Run`, the command above runs every child.
+Select one with `-bench='^BenchmarkX$/^small$'` and check that the
+output lists only that case.
+
 `-o` names the test binary that pprof needs for symbols and
 disassembly. Give each version its own file names, since a second run
 overwrites the first. Add `-blockprofile=block.out` or
@@ -32,9 +36,12 @@ go tool pprof -top http://localhost:6060/debug/pprof/heap                  # mem
 Other endpoints are `/allocs`, `/goroutine`, `/mutex` and `/block`.
 `/mutex` and `/block` stay empty unless the program calls
 `runtime.SetMutexProfileFraction` or `runtime.SetBlockProfileRate`.
-`?seconds=N` sets the CPU sampling window, and
-`/goroutine?debug=2` prints every goroutine stack as text. From code,
-use `runtime/pprof` (`StartCPUProfile`, `WriteHeapProfile`).
+`?seconds=N` sets the CPU sampling window. Go truncates the text from
+`/goroutine?debug=2` at 64 MiB. Use the binary profile for counts.
+
+From code, use `runtime/pprof.WriteHeapProfile` for the heap. After a
+successful `pprof.StartCPUProfile`, defer `pprof.StopCPUProfile()` so
+it finishes writing before you close the file.
 
 ## Flags
 
@@ -63,12 +70,16 @@ go tool pprof -sample_index=alloc_objects -top new.mem  # allocation count
 go tool pprof -sample_index=inuse_space -top new.mem    # live bytes (leak hunting)
 ```
 
-`alloc_*` answers "what churns the GC" and pairs with `-benchmem`
-regressions. `inuse_*` answers "what holds memory". Without
-`-sample_index`, a `go test -memprofile` file shows `alloc_space` and
+`alloc_*` helps explain allocation churn and `-benchmem` regressions.
+`inuse_*` attributes live memory to the code that allocated it. A
+cache retaining a decoder's buffers shows up under the decoder.
+Investigate retaining references separately.
+
+Without `-sample_index`, a `go test -memprofile` file shows `alloc_space` and
 `/debug/pprof/heap` shows `inuse_space`. The profiler samples about one
-allocation per 512 KiB. For exact counts in a test, add
-`-memprofilerate=1`.
+allocation per 512 KiB. `-memprofilerate=1` records every allocated
+block, which can contain several tiny objects. Use `-benchmem` for
+allocation counts per operation.
 
 ## Comparing two profiles
 
@@ -87,18 +98,20 @@ Stacks that grew and stay after the load ends are the leak candidates.
 
 ## Pitfalls
 
-- **Short runs give few samples.** CPU profiles sample at 100 Hz, so
-  the default one-second benchmark gives a few hundred samples at most.
+- **Short runs give few samples.** Expect about 100 samples per CPU
+  second. Parallel benchmarks can use several CPU seconds in one
+  second of wall time.
   Raise `-benchtime` (for example `-benchtime=10s`) until the functions
   of interest have hundreds of samples.
 - **Regexps match more than intended.** `-list`, `-peek` and
   `-disasm` take a regexp. Dots in qualified names match anything, and
   an unanchored `Sum` also matches `BenchmarkSum`. Anchor and escape
   the full name.
-- **Inlined functions have no assembly of their own.** `-disasm`
-  reports no matches for a function that was inlined everywhere.
-  Disassemble its caller instead. `-list` still shows the inlined
-  lines.
+- **Inlined calls live in the caller.** Even if a separate copy of the
+  function survives, disassemble the caller to see an inlined call.
+  `-list` still shows the inlined lines.
 - **Source listings use the current files.** `-list` reads source from
-  disk, so a profile of older code lands on shifted lines. List it from
-  a checkout of the code that produced it.
+  disk. A recorded absolute path can point to newer code even from
+  another checkout. For a build from `/repo` whose matching source now
+  lives in `/tmp/baseline`, pass `-trim_path=/repo -source_path=/tmp/baseline`
+  and verify a changed line.
