@@ -1,6 +1,6 @@
 ---
 name: deadcode
-description: Find unreachable functions in Go programs with the deadcode CLI. Use when hunting unused functions before a refactor or deletion sweep, or checking whether a function is still called and by what path. For packages that block linker dead code elimination, use goda.
+description: Find unreachable functions in Go programs with the deadcode CLI. Use when hunting unused functions before a refactor or deletion sweep, or checking whether a function is still called and by what path. For packages where reflection keeps methods in a binary, use goda.
 ---
 
 # deadcode
