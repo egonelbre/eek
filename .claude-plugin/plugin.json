@@ -1,9 +1,9 @@
 {
-	"name": "go-skills",
+	"name": "eek",
 	"version": "0.1.0",
 	"description": "Go coding conventions plus guides for the refactoring, benchmarking and other tools.",
 	"author": { "name": "Egon Elbre" },
-	"homepage": "https://github.com/egonelbre/go-skills",
+	"homepage": "https://github.com/egonelbre/eek",
 	"license": "Unlicense",
 	"skills": [
 		"./skills/go-conventions",

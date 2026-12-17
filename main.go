@@ -1,4 +1,4 @@
-// Command go-skills installs the convention files as Claude Code skills.
+// Command eek installs the convention files as Claude Code skills.
 package main
 
 import (

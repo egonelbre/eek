@@ -1,4 +1,4 @@
-# Go Skills
+# eek
 
 LLM-facing skills for Go projects. The convention rules assume Go 1.25+ and cover only items that override or disambiguate LLM defaults.
 
@@ -41,8 +41,8 @@ Skill for [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode), which 
 ## Install in Codex
 
 ```bash
-codex plugin marketplace add egonelbre/go-skills
-codex plugin add go-skills@go-skills
+codex plugin marketplace add egonelbre/eek
+codex plugin add eek@eek
 ```
 
 ## Install as a Claude Code plugin
@@ -50,26 +50,26 @@ codex plugin add go-skills@go-skills
 Run these as two separate commands (pasting both lines at once won't work):
 
 ```
-/plugin marketplace add egonelbre/go-skills
+/plugin marketplace add egonelbre/eek
 ```
 
 ```
-/plugin install go-skills@go-skills
+/plugin install eek@eek
 ```
 
 Or non-interactively from a terminal:
 
 ```
-claude plugin marketplace add egonelbre/go-skills
-claude plugin install go-skills@go-skills
+claude plugin marketplace add egonelbre/eek
+claude plugin install eek@eek
 ```
 
 ## Install as a Claude Code skill
 
 ```bash
-go run github.com/egonelbre/go-skills@latest install --global                # default set (go + gorelo), all projects
-go run github.com/egonelbre/go-skills@latest install --local                 # default set, current project
-go run github.com/egonelbre/go-skills@latest install --local go pprof         # pick explicitly
+go run github.com/egonelbre/eek@latest install --global                # default set (go + gorelo), all projects
+go run github.com/egonelbre/eek@latest install --local                 # default set, current project
+go run github.com/egonelbre/eek@latest install --local go pprof         # pick explicitly
 ```
 
 Or from a clone: `go run . install --global`. Skills: `go` (base conventions), plus one per tool guide — run `go run . install` without arguments to see the list. With no skills listed, the default set `go gorelo` is installed. Re-run to update.

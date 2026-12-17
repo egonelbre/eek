@@ -1,3 +1,3 @@
-module github.com/egonelbre/go-skills
+module github.com/egonelbre/eek
 
 go 1.25

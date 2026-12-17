@@ -1,10 +1,10 @@
 {
-	"name": "go-skills",
+	"name": "eek",
 	"description": "LLM-facing skills for Go projects: conventions, gorelo, ixdiff.",
 	"owner": { "name": "Egon Elbre" },
 	"plugins": [
 		{
-			"name": "go-skills",
+			"name": "eek",
 			"source": "./",
 			"description": "Go coding conventions plus guides for the gorelo refactoring and ixdiff assembly-comparison CLIs."
 		}
