@@ -1,6 +1,6 @@
 ---
 name: go-conventions
-description: Go coding conventions. Use when writing, reviewing, or refactoring Go code. In Encore apps, prefer the encore-conventions skill if installed.
+description: Go coding conventions. Use when writing, reviewing, or refactoring Go code.
 ---
 
 # Go Conventions

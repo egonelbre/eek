@@ -6,10 +6,6 @@ LLM-facing skills for Go projects. The convention rules assume Go 1.25+ and cove
 
 The base rules for all Go code: naming, package structure, construction, error handling, resources, context, concurrency, logging, common traps, testing, security. Every rule lives here and only here.
 
-### [encore-conventions.md](skills/encore-conventions/encore-conventions.md)
-
-A delta on top of the base file for [Encore](https://encore.dev) apps: overrides where Encore's compiler constraints change a base rule, Encore-only additions, and the Encore API reference. It does not repeat base rules.
-
 ### [gorelo.md](skills/gorelo/gorelo.md)
 
 Skill for [gorelo](https://github.com/loov/gorelo), a CLI for refactoring Go codebases — moving and renaming declarations with every reference updated. Vendored from gorelo's `skill` command output; refresh with `gorelo skill`. The skill installs the guide; the tool itself is `go install github.com/loov/gorelo@latest`.
@@ -68,34 +64,22 @@ claude plugin marketplace add egonelbre/go-skills
 claude plugin install go-skills@go-skills
 ```
 
-The plugin ships every self-contained skill (all of the above except `encore`). The `encore` skill is merged from the base rules at install time, so it is only available via the installer below.
-
 ## Install as a Claude Code skill
 
 ```bash
 go run github.com/egonelbre/go-skills@latest install --global                # default set (go + gorelo), all projects
 go run github.com/egonelbre/go-skills@latest install --local                 # default set, current project
-go run github.com/egonelbre/go-skills@latest install --local encore          # just the Encore conventions
-go run github.com/egonelbre/go-skills@latest install --local encore gorelo   # pick explicitly
+go run github.com/egonelbre/go-skills@latest install --local go pprof         # pick explicitly
 ```
 
-Or from a clone: `go run . install --global`. Skills: `go` (base conventions), `encore` (conventions merged with the Encore overrides — use instead of `go` in Encore projects; the installer merges them section-by-section into a single `encore-conventions.md`), plus one per tool guide — run `go run . install` without arguments to see the list. With no skills listed, the default set `go gorelo` is installed. Re-run to update.
+Or from a clone: `go run . install --global`. Skills: `go` (base conventions), plus one per tool guide — run `go run . install` without arguments to see the list. With no skills listed, the default set `go gorelo` is installed. Re-run to update.
 
 ## Manual usage
 
-- Plain Go project → load `go-conventions.md`.
-- Encore project → load **both** files, base first. The Encore file is not self-contained; on conflicts, the Encore file wins.
-
-Instead of the skill, you can reference the files from the project's `CLAUDE.md`:
+Instead of the skill, you can reference the file from the project's `CLAUDE.md`:
 
 ```markdown
 Follow the Go conventions in @path/to/go-conventions.md.
-```
-
-```markdown
-Follow the Go conventions in @path/to/go-conventions.md
-and the Encore overrides in @path/to/encore-conventions.md
-(the Encore file wins on conflict).
 ```
 
 ## License

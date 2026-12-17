@@ -8,7 +8,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 //go:embed skills
@@ -20,7 +19,6 @@ const usage = `usage:
 
 Skills:
   go           base Go conventions
-  encore       conventions merged with Encore overrides — use instead of "go" in Encore apps
   gorelo       guide for the gorelo refactoring CLI
   ixdiff       guide for the ixdiff binary-assembly comparison CLI
   benchstat    guide for the benchstat benchmark comparison CLI
@@ -35,7 +33,6 @@ With no skills listed, installs the default set: go gorelo.`
 // selections maps CLI skill arguments to installed skill names.
 var selections = map[string]string{
 	"go":          "go-conventions",
-	"encore":      "encore-conventions",
 	"gorelo":      "gorelo",
 	"ixdiff":      "ixdiff",
 	"benchstat":   "benchstat",
@@ -108,28 +105,10 @@ func run(args []string) error {
 	return nil
 }
 
-// skillFiles returns the file set to install, keyed by destination name.
-// Every skill ships SKILL.md plus <name>.md; encore-conventions
-// additionally merges the base rules into its file.
+// skillFiles returns SKILL.md plus <name>.md from skills/<name>/.
 func skillFiles(name string) (map[string][]byte, error) {
-	files, err := readSkillDir(name, name+".md")
-	if err != nil {
-		return nil, err
-	}
-	if name == "encore-conventions" {
-		base, err := skillsFS.ReadFile("skills/go-conventions/go-conventions.md")
-		if err != nil {
-			return nil, err
-		}
-		files["encore-conventions.md"] = mergeConventions(string(base), string(files["encore-conventions.md"]))
-	}
-	return files, nil
-}
-
-// readSkillDir loads SKILL.md plus the named files from skills/<name>/.
-func readSkillDir(name string, extra ...string) (map[string][]byte, error) {
 	files := make(map[string][]byte)
-	for _, f := range append([]string{"SKILL.md"}, extra...) {
+	for _, f := range []string{"SKILL.md", name + ".md"} {
 		data, err := skillsFS.ReadFile("skills/" + name + "/" + f)
 		if err != nil {
 			return nil, err
@@ -149,85 +128,4 @@ func install(dir string, files map[string][]byte) error {
 		}
 	}
 	return nil
-}
-
-type section struct {
-	title string // the "## ..." heading line, "" for the preamble
-	body  []string
-}
-
-// mergeConventions merges the Encore delta into the base rules: delta
-// sections are appended to the base section with the same title, and
-// sections without a base counterpart (e.g. the Encore API reference)
-// are appended at the end. The delta's preamble (title and loading
-// instructions) is dropped.
-func mergeConventions(base, delta string) []byte {
-	baseSecs := splitSections(base)
-	deltaSecs := splitSections(delta)
-
-	baseSecs[0].body = []string{
-		"",
-		"Go coding conventions merged with Encore framework overrides.",
-		"Where a rule below is marked as an override, it replaces the general rule for Encore apps.",
-	}
-
-	for _, d := range deltaSecs[1:] { // [0] is the delta preamble, dropped
-		merged := false
-		for i := range baseSecs {
-			if baseSecs[i].title == d.title {
-				baseSecs[i].body = append(trimBlank(baseSecs[i].body), "")
-				baseSecs[i].body = append(baseSecs[i].body, trimBlank(d.body)...)
-				merged = true
-				break
-			}
-		}
-		if !merged {
-			baseSecs = append(baseSecs, d)
-		}
-	}
-
-	var out strings.Builder
-	out.WriteString("# Go + Encore Conventions\n\n")
-	for _, s := range baseSecs {
-		if s.title != "" {
-			out.WriteString(s.title)
-			out.WriteString("\n\n")
-		}
-		for _, line := range trimBlank(s.body) {
-			out.WriteString(line)
-			out.WriteString("\n")
-		}
-		out.WriteString("\n")
-	}
-	return []byte(strings.TrimRight(out.String(), "\n") + "\n")
-}
-
-// splitSections splits markdown into a preamble (index 0, everything
-// before the first "## " heading) and one section per "## " heading.
-func splitSections(doc string) []section {
-	secs := []section{{}}
-	inCode := false
-	for line := range strings.SplitSeq(doc, "\n") {
-		if strings.HasPrefix(line, "```") {
-			inCode = !inCode
-		}
-		if !inCode && strings.HasPrefix(line, "## ") {
-			// flush: heading starts a new section whose body follows it
-			secs[len(secs)-1].body = trimBlank(secs[len(secs)-1].body)
-			secs = append(secs, section{title: line})
-			continue
-		}
-		secs[len(secs)-1].body = append(secs[len(secs)-1].body, line)
-	}
-	return secs
-}
-
-func trimBlank(lines []string) []string {
-	for len(lines) > 0 && strings.TrimSpace(lines[0]) == "" {
-		lines = lines[1:]
-	}
-	for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1]) == "" {
-		lines = lines[:len(lines)-1]
-	}
-	return lines
 }
