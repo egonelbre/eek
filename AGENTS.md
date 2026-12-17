@@ -11,8 +11,8 @@ Code plugin, a Codex plugin, and a Go installer (`main.go`).
 - Adding or removing a skill touches `main.go` (`selections` and the
   usage text), the `skills` list in `.claude-plugin/plugin.json`, and the
   README. The Codex plugin picks up everything under `skills/`.
-- Check the installer with `go vet ./...` and
-  `go run . install --local <skill>`, then delete `.claude/skills`.
+- Run `go vet ./...` and `go test ./...`. The installer test uses a
+  temporary directory so it leaves local skills alone.
 
 ## Commit messages
 
