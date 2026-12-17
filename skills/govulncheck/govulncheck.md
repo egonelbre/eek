@@ -1,18 +1,17 @@
 # govulncheck
 
-govulncheck matches code against the Go vulnerability database. A
-source scan sorts findings into three tiers. Symbol results are
-vulnerable functions the code calls, package results are vulnerable
-packages it imports without calling the vulnerable function, and module
-results are vulnerable modules it only requires.
+govulncheck matches code against the Go vulnerability database. The
+source text report groups each ID by the strongest evidence it found.
+A symbol result indicates a potentially reachable function, a package
+result an import and a module result an affected version in the loaded
+dependency graph. None proves the function ran.
 
 ## Workflow
 
 1. Run `govulncheck -show verbose ./...`. The default text output
    lists only symbol results and reduces the other two tiers to counts.
-2. Report which findings affect the code and which only concern
-   imports or module requirements. Use the call paths from
-   `govulncheck -show traces ./...` to explain the impact.
+2. Report the evidence for each finding. Use the call paths from
+   `govulncheck -show traces ./...` to explain potential impact.
 3. For an assessment, report the available fixes and stop. Change
    dependencies only when the user asks for remediation.
 4. When the user asks for remediation, pick a compatible release that
@@ -23,40 +22,45 @@ results are vulnerable modules it only requires.
 
 ## Exit codes
 
-- 0: no symbol results. This includes runs with `-scan module`,
-  `-scan package` or a non-text `-format`, which exit 0 whatever they
-  find.
-- 1: the scan failed, for example on a bad package pattern or a
-  network error.
-- 2: invalid flags or flag combinations.
-- 3: at least one symbol result in text output.
+Text output exits 3 for a match at the selected `-scan` level and 0
+otherwise. For example, a package match alone gives 3 at `package` and
+0 at `symbol`. Successful JSON, SARIF and OpenVEX runs exit 0 even
+with findings. In CI, read those reports before passing the build.
 
-In CI, treat 1 and 2 as errors. With JSON, SARIF or OpenVEX output,
-read the report to decide whether the build passes.
+Treat 1 and 2 as errors. A network or package load failure gives 1.
+Invalid flags, missing required patterns and patterns matching no
+packages give 2.
 
 ## Flags
 
 - `-mode=binary <file>`: scan a built binary using its symbol table.
-  It cannot show call paths.
+  A symbol can be unreachable. Binary reports omit call paths and
+  cover only the standard library for binaries built before Go 1.18.
 - `-scan module|package|symbol`: coarser levels are faster but lose
   reachability. `symbol` is the default. `-scan module` takes no
-  package pattern, so run it as `govulncheck -scan module`.
+  package pattern. It derives modules from packages loaded starting
+  at the current directory. It can miss dependencies used only by
+  subcommands or fail if the root has no Go files.
 - `-show verbose`: list package and module results in full.
 - `-show traces`: full call paths for symbol results.
 - `-test`: include test code. Source mode only.
-- `-tags <list>`: build tags for the analysis.
+- `-tags <list>` selects build tags in source mode only.
 - `-format json|sarif|openvex`: machine-readable output. JSON is a
   stream of objects, not one document, so read it with
-  `jq -s` or a streaming decoder.
-- `-C <dir>`: run in another directory.
+  `jq -s` or a streaming decoder. Group `finding` objects by OSV ID
+  and level. One ID can appear at several levels. An `osv` object
+  alone describes an advisory that may concern a different version.
+- `-C <dir>` sets the source package directory. Relative binary and
+  extract paths and `go env GOVERSION` still use the original working
+  directory. Change directories first when the toolchain differs.
 - `-mode=extract <file>`: write a compact summary of a binary that a
   later `-mode=binary` run can scan in its place.
 
 ## Pitfalls
 
-- **Static analysis misses some calls.** A vulnerable function reached
-  through reflection or `go:linkname` does not appear in symbol
-  results. An empty call graph cannot rule out every use.
+- **Check the call path.** Exported library functions can serve as
+  roots without an application caller. Interface calls can produce
+  false positives. Reflection and `go:linkname` can hide calls.
 - **One scan covers one build configuration.** Platform-specific code
   needs a scan per GOOS/GOARCH or tag set, as in
   `GOOS=linux govulncheck -tags purego ./...`.
@@ -65,6 +69,6 @@ read the report to decide whether the build passes.
   binary's modules and of the standard library under symbol results,
   including packages the binary does not contain.
 - **Standard library findings belong to the Go version.** A source
-  scan checks the toolchain that runs govulncheck (`go version`). A
-  binary scan checks the Go version that built the binary. The fix is
-  a Go upgrade, not a module update.
+  scan uses `GOVERSION` from the environment or `go env GOVERSION`.
+  A binary scan checks the Go version that built the binary. Upgrade
+  Go to pick up standard library fixes.
