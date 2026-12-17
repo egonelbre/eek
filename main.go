@@ -21,34 +21,34 @@ const usage = `usage:
       install for the current project (./.claude/skills)
 
 Skills:
-  go               base Go conventions
-  gorelo           guide for the gorelo refactoring CLI
-  ixdiff           guide for the ixdiff binary-assembly comparison CLI
-  benchstat        guide for the benchstat benchmark comparison CLI
-  pprof            guide for profiling with go tool pprof
-  goda             guide for the goda dependency analysis CLI
-  performance      guide for reading Go compiler diagnostics (-gcflags)
-  govulncheck      guide for the govulncheck vulnerability scanner
-  deadcode         guide for the deadcode unreachable-function finder
-  parallel-review  parallel code review, run as /parallel-review N [scope]
-  architecture     design guidance on value-first ordering, deep modules and readability
+  go            base Go conventions
+  gorelo        guide for the gorelo refactoring CLI
+  ixdiff        guide for the ixdiff binary-assembly comparison CLI
+  benchstat     guide for the benchstat benchmark comparison CLI
+  pprof         guide for profiling with go tool pprof
+  goda          guide for the goda dependency analysis CLI
+  performance   guide for reading Go compiler diagnostics (-gcflags)
+  govulncheck   guide for the govulncheck vulnerability scanner
+  deadcode      guide for the deadcode unreachable-function finder
+  nreview       parallel code review, run as /nreview N [scope]
+  architecture  design guidance on value-first ordering, deep modules and readability
 
 With no skills listed, installs the default set: go gorelo architecture.
 Installing a skill replaces its folder in the skills directory.`
 
 // selections maps CLI skill arguments to installed skill names.
 var selections = map[string]string{
-	"go":              "go-conventions",
-	"gorelo":          "gorelo",
-	"ixdiff":          "ixdiff",
-	"benchstat":       "benchstat",
-	"pprof":           "pprof",
-	"goda":            "goda",
-	"performance":     "go-performance",
-	"govulncheck":     "govulncheck",
-	"deadcode":        "deadcode",
-	"parallel-review": "parallel-review",
-	"architecture":    "architecture",
+	"go":           "go-conventions",
+	"gorelo":       "gorelo",
+	"ixdiff":       "ixdiff",
+	"benchstat":    "benchstat",
+	"pprof":        "pprof",
+	"goda":         "goda",
+	"performance":  "go-performance",
+	"govulncheck":  "govulncheck",
+	"deadcode":     "deadcode",
+	"nreview":      "nreview",
+	"architecture": "architecture",
 }
 
 var defaultSelection = []string{"go", "gorelo", "architecture"}

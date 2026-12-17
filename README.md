@@ -46,11 +46,11 @@ Skill for [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode), which 
 
 Design and review software around the changes callers need. Decide what to build first, compare module boundaries and weigh the cost of changing an interface later.
 
-### [parallel-review.md](skills/parallel-review/parallel-review.md)
+### [nreview.md](skills/nreview/nreview.md)
 
-Parallel code review: `/parallel-review N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/parallel-review 10 current branch`, `/parallel-review 6 ./feature/folder`.
+Parallel code review: `/nreview N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/nreview 10 current branch`, `/nreview 6 ./feature/folder`.
 
-The invocation depends on the install path. Standalone skills use `/parallel-review N [scope]`, the Claude Code plugin uses `/eek:parallel-review N [scope]`, and Codex uses `$parallel-review N [scope]`.
+The invocation depends on the install path. Standalone skills use `/nreview N [scope]`, the Claude Code plugin uses `/eek:nreview N [scope]`, and Codex uses `$nreview N [scope]`.
 
 ## Upgrading from go-skills
 
@@ -69,9 +69,9 @@ The installer updates only the selected skills. Move old
 `compiler-diagnostics` and `encore-conventions` folders out of
 `.claude/skills` or `~/.claude/skills`, keeping any local edits.
 
-The `review` skill is now `parallel-review`, because `/review` collides
+The `review` skill is now `nreview`, because `/review` collides
 with built-in commands in Claude Code and Codex. For standalone installs,
-install `parallel-review` and delete the old `review` folder.
+install `nreview` and delete the old `review` folder.
 
 Use either the plugin or the installer, not both, so the agent loads
 each skill once.
