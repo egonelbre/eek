@@ -15,7 +15,7 @@
 		"./skills/go-performance",
 		"./skills/govulncheck",
 		"./skills/deadcode",
-		"./skills/review",
+		"./skills/parallel-review",
 		"./skills/architecture"
 	]
 }

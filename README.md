@@ -46,7 +46,7 @@ Skill for [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode), which 
 
 Design and review software around the changes callers need. Decide what to build first, compare module boundaries and weigh the cost of changing an interface later.
 
-### [review.md](skills/review/review.md)
+### [parallel-review.md](skills/parallel-review/parallel-review.md)
 
 Parallel code review: `/review N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/review 10 current branch`, `/review 6 ./feature/folder`.
 
