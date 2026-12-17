@@ -29,13 +29,13 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(data)
+		return strings.ReplaceAll(string(data), "\r\n", "\n")
 	}
 
 	// Claude Code scans skills/ by default; Codex needs the directory named.
 	var claude struct {
-		Version string
-		Skills  any
+		Name, Version string
+		Skills        any
 	}
 	if err := json.Unmarshal([]byte(read(".claude-plugin/plugin.json")), &claude); err != nil {
 		t.Fatal(err)
@@ -43,15 +43,26 @@ func TestSkillsMatchInstallers(t *testing.T) {
 	if claude.Skills != nil {
 		t.Errorf("Claude manifest lists skills %v; it scans skills/ already", claude.Skills)
 	}
-	var codex struct{ Version, Skills string }
+	var codex struct{ Name, Version, Skills string }
 	if err := json.Unmarshal([]byte(read(".codex-plugin/plugin.json")), &codex); err != nil {
 		t.Fatal(err)
 	}
 	if filepath.Clean(codex.Skills) != "skills" {
 		t.Errorf("Codex skill directory = %q, want skills", codex.Skills)
 	}
-	if claude.Version != codex.Version {
-		t.Errorf("Claude version %q != Codex version %q", claude.Version, codex.Version)
+	var market struct {
+		Name    string
+		Plugins []struct{ Name, Source string }
+	}
+	if err := json.Unmarshal([]byte(read(".claude-plugin/marketplace.json")), &market); err != nil {
+		t.Fatal(err)
+	}
+	if market.Name != "eek" || len(market.Plugins) != 1 || market.Plugins[0].Name != "eek" ||
+		market.Plugins[0].Source != "./" || claude.Name != "eek" || codex.Name != "eek" {
+		t.Errorf("expected eek@eek at ./, got marketplace %+v, Claude %q, Codex %q", market, claude.Name, codex.Name)
+	}
+	if claude.Version == "" || claude.Version != codex.Version {
+		t.Errorf("expected matching nonempty versions, got Claude %q and Codex %q", claude.Version, codex.Version)
 	}
 
 	dirs, err := os.ReadDir("skills")
@@ -59,6 +70,12 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		t.Fatal(err)
 	}
 	readme := read("README.md")
+	for _, name := range []string{"nfix", "nreview"} {
+		policy := read(filepath.Join("skills", name, "agents", "openai.yaml"))
+		if !strings.Contains(policy, "policy:\n  allow_implicit_invocation: false\n") {
+			t.Errorf("%s must require explicit invocation in Codex", name)
+		}
+	}
 	var names []string
 	for _, dir := range dirs {
 		if !dir.IsDir() {
@@ -76,7 +93,17 @@ func TestSkillsMatchInstallers(t *testing.T) {
 
 	isolateInstall(t)
 	args := []string{"install", "--local"}
-	for key := range selections {
+	for key, name := range selections {
+		want := key
+		switch key {
+		case "go":
+			want = "go-conventions"
+		case "performance":
+			want = "go-performance"
+		}
+		if name != want {
+			t.Errorf("selector %q installs %q, want %q", key, name, want)
+		}
 		if !strings.Contains(usage, "\n  "+key+" ") {
 			t.Errorf("usage missing %q", key)
 		}
@@ -89,10 +116,16 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		dir := filepath.Join(".claude", "skills", name)
 		entry := read(filepath.Join(dir, "SKILL.md"))
 		header, body, ok := strings.Cut(entry, "\n---\n")
+		_, desc, _ := strings.Cut(header, "\ndescription: ")
+		desc, _, _ = strings.Cut(desc, "\n")
 		if !ok || !strings.HasPrefix(header, "---\n") ||
 			!slices.Contains(strings.Split(header, "\n"), "name: "+name) ||
-			!strings.Contains(header, "\ndescription: ") {
+			strings.TrimSpace(desc) == "" {
 			t.Errorf("%s has missing or mismatched frontmatter", name)
+		}
+		if (name == "nfix" || name == "nreview") &&
+			!slices.Contains(strings.Split(header, "\n"), "disable-model-invocation: true") {
+			t.Errorf("%s must require explicit invocation in Claude", name)
 		}
 		if !strings.Contains(body, "("+name+".md)") || strings.TrimSpace(read(filepath.Join(dir, name+".md"))) == "" {
 			t.Errorf("%s needs a link to a nonempty guide", name)
@@ -109,8 +142,24 @@ func TestInstallReplacesSkill(t *testing.T) {
 	if err := os.WriteFile(stale, []byte("old"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	sibling := filepath.Join(".claude", "skills", "architecture", "local.md")
+	if err := os.MkdirAll(filepath.Dir(sibling), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(sibling, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"install", "--local", "gorelo", "unknown"}, io.Discard); err == nil {
+		t.Fatal("accepted unknown skill")
+	}
+	if data, err := os.ReadFile(stale); err != nil || string(data) != "old" {
+		t.Fatalf("invalid selection changed the skill to %q, %v", data, err)
+	}
 	if err := run([]string{"install", "--local", "gorelo"}, io.Discard); err != nil {
 		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(sibling); err != nil || string(data) != "mine" {
+		t.Errorf("unselected skill changed to %q, %v", data, err)
 	}
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Errorf("stale file survived install: %v", err)
