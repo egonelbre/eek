@@ -100,7 +100,7 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		if err := install(dir, files); err != nil {
+		if err := install(skillsDir, name, files); err != nil {
 			return fmt.Errorf("installing skill %q: %w", name, err)
 		}
 
@@ -141,16 +141,27 @@ func skillFiles(name string) (map[string][]byte, error) {
 	return files, nil
 }
 
-// install replaces dir with files, so files dropped from a skill don't linger.
-func install(dir string, files map[string][]byte) error {
-	if err := os.RemoveAll(dir); err != nil {
+// install replaces skillsDir/name with files, so files dropped from a
+// skill don't linger. The removal and writes go through os.Root, so they
+// can't follow a symlink out of skillsDir; skillsDir itself may be a
+// symlink, as with a ~/.claude kept in a dotfiles repository.
+func install(skillsDir, name string, files map[string][]byte) error {
+	if err := os.MkdirAll(skillsDir, 0o755); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	root, err := os.OpenRoot(skillsDir)
+	if err != nil {
 		return err
 	}
-	for name, data := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+	defer root.Close()
+	if err := root.RemoveAll(name); err != nil {
+		return err
+	}
+	if err := root.Mkdir(name, 0o755); err != nil {
+		return err
+	}
+	for file, data := range files {
+		if err := root.WriteFile(filepath.Join(name, file), data, 0o644); err != nil {
 			return err
 		}
 	}
