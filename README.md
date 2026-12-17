@@ -34,7 +34,7 @@ Skill for reading the Go compiler's own diagnostics via `-gcflags`: escape analy
 
 ### [govulncheck.md](skills/govulncheck/govulncheck.md)
 
-Skill for [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), the Go vulnerability scanner, which judges findings by call-graph reachability rather than module version alone. The tool itself is `go install golang.org/x/vuln/cmd/govulncheck@latest`.
+Skill for [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), the Go vulnerability scanner. Its default source report includes call paths. Binary reports use symbols or module information. The tool itself is `go install golang.org/x/vuln/cmd/govulncheck@latest`.
 
 ### [deadcode.md](skills/deadcode/deadcode.md)
 

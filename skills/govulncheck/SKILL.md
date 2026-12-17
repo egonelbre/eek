@@ -5,7 +5,7 @@ description: Scan Go code for known vulnerabilities with govulncheck. Use when a
 
 # govulncheck
 
-Read [govulncheck.md](govulncheck.md) and judge vulnerabilities by reachability, not by module version alone.
+Read [govulncheck.md](govulncheck.md) and state what the report establishes for its scan mode. Keep assessments read-only unless the user requests remediation.
 
 If `govulncheck` is missing from `PATH`, check `go env GOBIN` or, when empty,
 the first `go env GOPATH` entry's `bin` directory. Install only if missing

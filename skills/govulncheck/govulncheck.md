@@ -1,25 +1,32 @@
 # govulncheck
 
-Scans Go code against the Go vulnerability database. In source mode it
-reports a vulnerability only when a vulnerable *function* is reachable
-from your code.
+The default source report distinguishes reachable calls from imported
+packages and required modules. Binary reports cannot establish call paths.
 
 ## Workflow
 
-1. Scan: `govulncheck ./...`
-2. Read the split: findings under "affects your code" are reachable
-   and need action; modules listed as merely imported (or only
-   required) are informational.
-3. For each reachable finding, show the call path with
-   `govulncheck -show traces ./...`, then upgrade the module past the
-   fixed version: `go get example.com/mod@vX.Y.Z && go mod tidy`.
-4. Rescan until the run exits clean. govulncheck exits non-zero
-   while reachable vulnerabilities remain.
+1. For `govulncheck ./...`, report which findings affect the code and
+   which only concern imports or module requirements. Use the call
+   paths from `govulncheck -show traces ./...` to explain the impact.
+2. For an assessment, report available fixes and stop. Change dependencies
+   only when the user asks for remediation.
+3. For an authorized update, choose a compatible release that includes
+   the fix. The first fixed release can suffice. Review the module diff,
+   test and recheck after the change. If no compatible fix exists or
+   the finding remains, report the blocker and stop.
+
+## CI results
+
+The default text output uses a nonzero exit status for findings. Check
+for command errors separately. With JSON, SARIF or OpenVEX output, a
+successful command can still report findings. Have CI read the report
+before deciding whether to pass the build.
 
 ## Modes and flags
 
 - `govulncheck -mode=binary ./bin/app`: scan a built binary
-  (symbol-level, no source needed).
+  using symbol information. If the tool cannot extract symbols, it
+  falls back to module-level results.
 - `-scan module|package|symbol`: coarser levels are faster but lose
   reachability; symbol is the default.
 - `-test`: include test code in the analysis.
@@ -29,8 +36,8 @@ from your code.
 ## Pitfalls
 
 - Reachability is static: reflection or `go:linkname` calls into a
-  vulnerable function are invisible, so "not called" is strong
-  evidence, not proof.
+  vulnerable function can escape analysis. An empty call graph
+  cannot rule out every use.
 - The analysis covers one build configuration; platform-specific code
   may need a scan per GOOS/GOARCH (`GOOS=linux govulncheck ./...`).
 - Standard library vulnerabilities are reported against the toolchain
