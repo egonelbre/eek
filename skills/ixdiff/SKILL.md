@@ -7,6 +7,7 @@ description: Compare the assembly of two binaries with the ixdiff CLI to see low
 
 Read [ixdiff.md](ixdiff.md) and compare the binaries with ixdiff instead of raw objdump diffs.
 
-If `ixdiff` is missing from `PATH`, check `go env GOBIN` or, when empty,
-the first `go env GOPATH` entry's `bin` directory. Install only if missing
-with `go install github.com/loov/ixdiff@latest`. Run it by full path if needed.
+If `ixdiff` is not on `PATH`, look for it in `go env GOBIN`, or in the
+`bin` directory of the first `go env GOPATH` entry when GOBIN is
+empty, and run it by full path. Install it only when it is in neither
+place, with `go install github.com/loov/ixdiff@latest`.
