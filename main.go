@@ -24,7 +24,7 @@ Skills:
   benchstat    guide for the benchstat benchmark comparison CLI
   pprof        guide for profiling with go tool pprof
   goda         guide for the goda dependency analysis CLI
-  diagnostics  guide for reading Go compiler diagnostics (-gcflags)
+  performance  guide for reading Go compiler diagnostics (-gcflags)
   govulncheck  guide for the govulncheck vulnerability scanner
   deadcode     guide for the deadcode unreachable-function finder
 
@@ -38,7 +38,7 @@ var selections = map[string]string{
 	"benchstat":   "benchstat",
 	"pprof":       "pprof",
 	"goda":        "goda",
-	"diagnostics": "compiler-diagnostics",
+	"performance": "go-performance",
 	"govulncheck": "govulncheck",
 	"deadcode":    "deadcode",
 }

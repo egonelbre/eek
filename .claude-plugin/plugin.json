@@ -12,7 +12,7 @@
 		"./skills/benchstat",
 		"./skills/pprof",
 		"./skills/goda",
-		"./skills/compiler-diagnostics",
+		"./skills/go-performance",
 		"./skills/govulncheck",
 		"./skills/deadcode"
 	]

@@ -26,7 +26,7 @@ Skill for `go tool pprof`: collecting CPU/memory/goroutine profiles from benchma
 
 Skill for [goda](https://github.com/loov/goda), a dependency analysis toolkit. Its package-expression language answers "why is X in my binary" and `weight`/`cut` break down binary size. The tool itself is `go install github.com/loov/goda@latest`.
 
-### [compiler-diagnostics.md](skills/compiler-diagnostics/compiler-diagnostics.md)
+### [go-performance.md](skills/go-performance/go-performance.md)
 
 Skill for reading the Go compiler's own diagnostics via `-gcflags`: escape analysis and inlining (`-m`), bounds-check elimination (`-d=ssa/check_bce`), and generated assembly (`-S`).
 
