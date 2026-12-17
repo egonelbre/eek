@@ -1,9 +1,7 @@
 # Compiler diagnostics
 
 The Go compiler reports its optimization decisions (escape analysis,
-inlining, bounds-check elimination) through `-gcflags`. When the
-question is "does this allocate?" or "does this inline?", the
-compiler's answer beats reasoning from folklore.
+inlining, bounds-check elimination) through `-gcflags`.
 
 ## Escape analysis and inlining
 

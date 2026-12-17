@@ -5,15 +5,6 @@ changed, by how much, and the instruction-level differences. Build the
 same program twice (different compiler, build flags, or source) and
 diff the binaries to see the real effect on generated code.
 
-## When to use ixdiff
-
-- Measure the effect of a compiler upgrade, build flag, or source
-  change on code size and instruction counts.
-- Verify an optimization actually changed the generated code, or that
-  a "no-op" refactor really is one.
-- Find which functions and packages a change touched at the machine
-  level, then inspect the exact instruction diff.
-
 For the effect on runtime rather than generated code, compare
 benchmark runs with benchstat.
 

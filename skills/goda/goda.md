@@ -3,14 +3,6 @@
 A Go dependency analysis toolkit. Its package-expression language
 turns dependency questions into one-liners; see the recipes below.
 
-## When to use goda
-
-- Find out why a dependency is pulled in, and through which packages.
-- Map or prune a dependency graph; find test-only or platform-only
-  dependencies.
-- Break down binary size by symbol or package (`weight`); find
-  packages whose removal saves the most (`cut`).
-
 To compare the assembly of two binaries instead of symbol sizes, use
 ixdiff.
 

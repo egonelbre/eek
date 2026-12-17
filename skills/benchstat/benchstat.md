@@ -2,15 +2,7 @@
 
 A CLI that computes statistical summaries and A/B comparisons of Go
 benchmarks. It reports medians with confidence intervals and flags
-which differences are statistically significant. A single benchmark
-run proves nothing.
-
-## When to use benchstat
-
-- Measure whether a code change made benchmarks faster or slower.
-- Compare benchmark results across configurations (GOMAXPROCS,
-  sub-benchmark variants, GOOS/GOARCH).
-- Summarize a single benchmark run with proper statistics.
+which differences are statistically significant.
 
 For the effect on generated code rather than runtime, compare the
 binaries with ixdiff.

@@ -1,9 +1,8 @@
 # govulncheck
 
-Scans Go code against the Go vulnerability database. Its edge over
-plain dependency scanners is call analysis: in source mode it reports
-a vulnerability only when a vulnerable *function* is reachable from
-your code, so the findings are worth acting on.
+Scans Go code against the Go vulnerability database. In source mode it
+reports a vulnerability only when a vulnerable *function* is reachable
+from your code.
 
 ## Workflow
 

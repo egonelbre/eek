@@ -1,7 +1,5 @@
 # Go Conventions
 
-Rules and decisions for Go code. Only items that override or disambiguate LLM defaults.
-
 ## Guiding Principle
 
 Package structure exists to manage cognitive load. Working memory holds ~4 items. Every package boundary, import, and indirection is a cost. Organize for the humans reading the code, not for architectural purity. When a rule below doesn't clearly apply, choose whichever option minimizes the mental effort to understand and change the code.
@@ -174,7 +172,6 @@ Callers must check `ctx.Err()` after the loop, because cancellation can exit the
 - **No `fmt.Sprintf` in log messages.** Static message plus attributes: `slog.Info("order processed", "order_id", id)`.
 - **Log at the right level; don't default everything to Info.** `Debug`: internal state, high volume (cache miss). `Info`: lifecycle events (server started). `Warn`: recoverable problems (retrying). `Error`: needs attention.
 - **Pass `*slog.Logger` as a dependency**, not a package-level global beyond `main`. `slog.With("request_id", id)` for request-scoped fields; `slog.Group` for related fields.
-- **Log or return, never both** (repeated from Error Handling because it is load-bearing).
 
 ## Common Traps
 
@@ -206,7 +203,7 @@ Callers must check `ctx.Err()` after the loop, because cancellation can exit the
 - **Use `cmp.Diff`/`cmp.Equal`** for comparing structs, not `reflect.DeepEqual`. Compare full structures, not field-by-field.
 - **No assertion libraries.** No testify. Use `cmp` and standard `if` checks.
 - **Use `t.Cleanup()` over `defer`** for test resource teardown. It runs even after `t.FailNow()` and is scoped to the test, not the function.
-- **Mock interfaces, not concrete types.** Define interfaces where consumed.
+- **Mock interfaces, not concrete types.**
 - **Hand-written fakes over mock-generation tools.** Go's implicit interfaces make a manual fake a few lines; no mockgen/mockery. A fake with real (in-memory) behavior beats expectation-based mocks that just restate the implementation.
 - **Test observable behavior, not implementation details.** Tests must not depend on execution order.
 - **`t.Helper()` in test helpers** so failures report the caller's line; **`t.Parallel()`** for independent tests.
