@@ -15,19 +15,24 @@ give one coordinator responsibility for the final commit sequence.
 - `/nfix but skip 3, in 2 keep the existing API` leaves 3 alone and
   fixes 2 without changing its API. `/nfix only 2 and 5 with 2 workers`
   selects two findings and sets a concurrency limit.
-- Check each finding against the current code. Record which ones
-  already have a fix or no longer apply and why. Use the review's
-  prevention suggestions when they solve selected findings. If a
-  shared fix would also change behavior the user asked to leave alone,
-  narrow it or ask about the conflict. Continue independent work.
+- Match the review's branch, PR, revision and local changes to the
+  intended target before triage. If the checkout differs, locate the
+  intended branch or ask which target to fix.
+- Recheck each finding on that target. Record which ones already have
+  a fix or no longer apply and why. Use the review's prevention
+  suggestions when they solve selected findings. If a shared fix would
+  also change behavior the user asked to leave alone, narrow it or ask
+  about the conflict. Continue independent work.
 
 ## Divide the work
 
 1. **Check the starting point.** Read the repository instructions.
-   Record the target branch, `git rev-parse HEAD` and `git status --short`.
-   Check staged, unstaged and untracked files against the review.
-   Worktrees start at a commit and omit local edits. See "Local edits"
-   below if those matter.
+   Record `git symbolic-ref -q HEAD`, `git rev-parse --verify HEAD`
+   and `git status --short`. For a detached HEAD, establish the target
+   branch or keep fixes in the integration worktree for handoff. For an
+   unborn branch use "Local edits" directly and skip history operations.
+   Compare staged, unstaged and untracked files with the review.
+   Worktrees omit local edits.
 2. **Find the introducing commit.** Use the review diff, `git log -p`
    and `git blame` to trace the failing behavior. Check the suspect
    commit against its parent if it has one. The last edit to a line
@@ -39,13 +44,18 @@ give one coordinator responsibility for the final commit sequence.
    refs and other branches and tags containing the candidate. A branch
    being ahead alone proves little. Use a new commit for published or
    shared history, uncertain provenance, a range containing merges, or
-   a fix that depends on later changes. Respect repository and user
-   restrictions on rewriting commits.
+   a fix that depends on later changes. Check the entire rewrite range
+   for signed commits, including descendants. A signature rules out a
+   rewrite unless the user authorizes signing replacements and you
+   can verify them. Respect repository and user restrictions on
+   rewriting commits.
 4. **Plan by ownership.** Map each selected ID to the code, callers,
    tests and generated files it touches. Group fixes that share a
    cause, file or interface under one owner. Give shared files such
    as manifests or lockfiles a single writer. Decide the integration
-   order before launching workers.
+   order before launching workers. Route fixes that depend on local
+   edits or touch any of the same paths to "Local edits", even when
+   the hunks differ.
 5. **Schedule dependencies.** Implement shared prerequisites once,
    then start dependent workers from the commit that contains them.
    Launch independent groups together up to the available slots and
@@ -110,39 +120,52 @@ outstanding work. Keep any useful partial changes.
    mark it `fixup`. Preserve the order and messages of all other
    commits. Test the amended commits at their new positions. If a fix
    cannot stand there, keep it as a separate commit at the end.
-6. **Verify the history.** Check that the final tree matches the saved
-   combined tip with `git diff --exit-code <combined-tip> HEAD`. Inspect
-   the series and confirm `git rev-list --merges <base>..HEAD` is empty.
+6. **Verify the history.** Compare `git rev-parse --verify HEAD^{tree}`
+   with `git rev-parse --verify <combined-tip>^{tree}`. Stop if either
+   lookup fails or the IDs differ. Verify any replacement signatures.
+   Inspect the series. Check that `git rev-list --merges <base>..HEAD`
+   prints nothing.
    Use the parent of the earliest rewritten commit as the base, or the
    starting commit when nothing changed history. For a root rewrite,
    check the whole history with `git rev-list --merges HEAD`.
 
 ## Update the target
 
-Recheck the original branch, HEAD, local changes and publication status.
-If the branch advanced, replan from its new tip and verify again. If a
-commit became public, keep its fix separate.
+Before each target update, recheck local changes and the rewrite
+boundary for the entire series. If a descendant became public, its
+ancestors must stay intact too. Replan and verify the eligible suffix
+again or keep the combined tip without rewriting.
 
-Fast-forward the target checkout to the saved combined tip with
-`git merge --ff-only --no-autostash --no-overwrite-ignore <combined-tip>`.
-When you folded fixes, the verified history now has the exact same
-tree. On the original branch only, use
-`git update-ref -m "nfix" refs/heads/<branch> <verified-tip> <combined-tip>`
-to replace that local history without touching the files or index.
-If the expected tip no longer matches, stop and inspect the new work.
-Never force a merge, hard reset or push without a request.
+1. **Check the exact starting point.** In the target checkout require
+   the original branch ref and starting SHA. If either changed, even
+   by a rewind, stop and replan against the intended target.
+2. **Fast-forward to the combined tip.** Run
+   `git merge --ff-only --no-squash --no-autostash --no-overwrite-ignore <combined-tip>`.
+   If local edits prevent the merge, use "Local edits". Otherwise
+   require success, the original branch and HEAD at the combined tip.
+3. **Install folded history only after verification.** The verified
+   tip has the same tree. On the original branch at the combined tip,
+   run `git update-ref -m "nfix" <original-ref> <verified-tip> <combined-tip>`.
+   Verify the final branch and HEAD. On any mismatch stop and inspect
+   the new work. Never force a merge, hard reset or push without a
+   request.
 
 ## Local edits
 
 Keep the user's index and working files intact. Never stash, discard
-or commit their edits. If fixes depend on uncommitted code, have
-workers analyze those changes in parallel and return proposed patches.
-Apply them serially to the actual files, checking each against the
-current contents. Use this approach too if worktrees are unavailable.
-Run the same checks on the combined edits. Commit only isolated fix
-hunks. Leave inseparable changes uncommitted and say why. If the user
-switches branches or edits overlapping code during integration,
-preserve the work and resolve the target first.
+or commit their edits. Have workers analyze local changes in parallel
+and return proposed patches. Apply patches serially to the actual
+files, checking each against the current contents. Use this approach
+too if worktrees are unavailable. If the user switches branches or
+edits overlapping code, preserve the work and resolve the target first.
+
+Run checks on the combined edits. On an unborn branch, leave the
+patches uncommitted. Otherwise inspect the exact proposed diff against
+HEAD and test its tree in isolation, without the user's edits or
+untracked files. A normal `git commit -p` includes previously staged
+changes. Commit only independently passing fixes that preserve the
+user's staged and unstaged changes. Verify both afterward. If you
+cannot isolate a fix, leave it uncommitted and explain why.
 
 ## Finish
 

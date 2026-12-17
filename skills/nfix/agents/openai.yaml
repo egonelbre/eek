@@ -1,2 +1,6 @@
+interface:
+  display_name: "Fix review findings"
+  short_description: "Fix numbered findings in parallel and keep history linear"
+
 policy:
   allow_implicit_invocation: false
