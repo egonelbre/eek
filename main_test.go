@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -80,7 +82,7 @@ func TestSkillsMatchInstallers(t *testing.T) {
 		}
 		args = append(args, key)
 	}
-	if err := run(args); err != nil {
+	if err := run(args, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range names {
@@ -107,7 +109,7 @@ func TestInstallReplacesSkill(t *testing.T) {
 	if err := os.WriteFile(stale, []byte("old"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := run([]string{"install", "--local", "gorelo"}); err != nil {
+	if err := run([]string{"install", "--local", "gorelo"}, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
@@ -120,8 +122,12 @@ func TestInstallReplacesSkill(t *testing.T) {
 
 func TestHelp(t *testing.T) {
 	for _, arg := range []string{"-h", "--help"} {
-		if err := run([]string{arg}); err != nil {
+		var out strings.Builder
+		if err := run([]string{arg}, &out); err != nil {
 			t.Errorf("run(%q) = %v, want nil", arg, err)
+		}
+		if out.String() != usage+"\n" {
+			t.Errorf("run(%q) printed %q", arg, out.String())
 		}
 	}
 }
@@ -144,7 +150,7 @@ func TestInstallDefaultsAndScope(t *testing.T) {
 			if scope == "--global" {
 				target, other = other, target
 			}
-			if err := run([]string{"install", scope}); err != nil {
+			if err := run([]string{"install", scope}, io.Discard); err != nil {
 				t.Fatal(err)
 			}
 			entries, err := os.ReadDir(filepath.Join(target, ".claude", "skills"))
@@ -170,7 +176,7 @@ func TestInstallRejectsRelativeHome(t *testing.T) {
 	for _, key := range []string{"HOME", "USERPROFILE", "home"} {
 		t.Setenv(key, ".")
 	}
-	if err := run([]string{"install", "--global", "go"}); err == nil {
+	if err := run([]string{"install", "--global", "go"}, io.Discard); err == nil {
 		t.Error("accepted a relative home")
 	}
 	if _, err := os.Stat(".claude"); !os.IsNotExist(err) {
@@ -190,13 +196,13 @@ func TestInstallLinkedSkillsDirectory(t *testing.T) {
 			t.Skip(err)
 		}
 	}
-	if err := run([]string{"install", "--local", "gorelo"}); err == nil {
+	if err := run([]string{"install", "--local", "gorelo"}, io.Discard); err == nil {
 		t.Error("followed local link outside project")
 	}
 	if _, err := os.Stat(filepath.Join(outside, "gorelo")); !os.IsNotExist(err) {
 		t.Errorf("local install touched external directory: %v", err)
 	}
-	if err := run([]string{"install", "--global", "gorelo"}); err != nil {
+	if err := run([]string{"install", "--global", "gorelo"}, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(outside, "gorelo", "SKILL.md")); err != nil {
@@ -266,10 +272,41 @@ func TestInstallLeavesSymlinkTargetAlone(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "SKILL.md")); err != nil {
 		t.Skip(err)
 	}
-	if err := run([]string{"install", "--local", "gorelo"}); err != nil {
+	if err := run([]string{"install", "--local", "gorelo"}, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if data, err := os.ReadFile(outside); err != nil || string(data) != "mine" {
 		t.Errorf("linked file = %q, %v", data, err)
+	}
+}
+
+func TestOutputErrors(t *testing.T) {
+	isolateInstall(t)
+	out, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := out.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"--help"}, {"install", "--local", "go"}} {
+		if err := run(args, out); err == nil {
+			t.Errorf("run(%q) ignored a write error", args)
+		}
+	}
+}
+
+func TestInstallQuotesDestination(t *testing.T) {
+	isolateInstall(t)
+	var out strings.Builder
+	if err := run([]string{"install", "--local", "go"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := filepath.Abs(filepath.Join(".claude", "skills", "go-conventions"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(out.String(), "to "+strconv.Quote(dir)+"\n") {
+		t.Errorf("unexpected install output %q", out.String())
 	}
 }

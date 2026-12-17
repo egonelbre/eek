@@ -5,6 +5,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -57,15 +58,15 @@ var defaultSelection = []string{"go", "gorelo", "architecture"}
 
 func main() {
 	log.SetFlags(0)
-	if err := run(os.Args[1:]); err != nil {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(args []string) error {
+func run(args []string, out io.Writer) error {
 	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
-		fmt.Println(usage)
-		return nil
+		_, err := fmt.Fprintln(out, usage)
+		return err
 	}
 	if len(args) < 2 || args[0] != "install" || (args[1] != "--global" && args[1] != "--local") {
 		return errors.New(usage)
@@ -102,7 +103,9 @@ func run(args []string) error {
 		if err != nil {
 			abs = dir
 		}
-		fmt.Printf("installed skill %q to %s\n", name, abs)
+		if _, err := fmt.Fprintf(out, "installed skill %q to %q\n", name, abs); err != nil {
+			return err
+		}
 	}
 	return nil
 }
