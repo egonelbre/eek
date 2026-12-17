@@ -28,21 +28,23 @@ Skills:
   govulncheck  guide for the govulncheck vulnerability scanner
   deadcode     guide for the deadcode unreachable-function finder
   review       parallel code review with N workers (/review N [scope])
+  architecture design guidance: value-first ordering, deep modules, readability
 
 With no skills listed, installs the default set: go gorelo.`
 
 // selections maps CLI skill arguments to installed skill names.
 var selections = map[string]string{
-	"go":          "go-conventions",
-	"gorelo":      "gorelo",
-	"ixdiff":      "ixdiff",
-	"benchstat":   "benchstat",
-	"pprof":       "pprof",
-	"goda":        "goda",
-	"performance": "go-performance",
-	"govulncheck": "govulncheck",
-	"deadcode":    "deadcode",
-	"review":      "review",
+	"go":           "go-conventions",
+	"gorelo":       "gorelo",
+	"ixdiff":       "ixdiff",
+	"benchstat":    "benchstat",
+	"pprof":        "pprof",
+	"goda":         "goda",
+	"performance":  "go-performance",
+	"govulncheck":  "govulncheck",
+	"deadcode":     "deadcode",
+	"review":       "review",
+	"architecture": "architecture",
 }
 
 var defaultSelection = []string{"go", "gorelo"}

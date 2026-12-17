@@ -4,7 +4,7 @@ These rules assume Go 1.25 or newer. Respect the project's minimum Go version.
 
 ## Guiding Principle
 
-Package structure exists to manage cognitive load. Working memory holds ~4 items. Every package boundary, import, and indirection is a cost. Organize for the humans reading the code, not for architectural purity. When a rule below doesn't clearly apply, choose whichever option minimizes the mental effort to understand and change the code.
+When a rule below doesn't clearly apply, choose the option that takes the least mental effort to understand and change. The architecture skill, when installed, has the reasoning.
 
 ## Naming
 

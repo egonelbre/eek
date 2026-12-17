@@ -42,6 +42,10 @@ Skill for [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode), which 
 
 ## General
 
+### [architecture.md](skills/architecture/architecture.md)
+
+Design guidance: build the most valuable thing first, deep modules and information hiding, readability limits, and the trade-offs between ways of organizing code.
+
 ### [review.md](skills/review/review.md)
 
 Parallel code review: `/review N [scope or focus]` splits the review into N slices by aspect or by part of the code, runs one worker per slice, and reports every finding instead of a top-N list. Examples: `/review 10 current branch`, `/review 6 ./feature/folder`.
