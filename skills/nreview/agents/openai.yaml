@@ -1,2 +1,6 @@
+interface:
+  display_name: "Parallel review"
+  short_description: "Review code in parallel and report every finding"
+
 policy:
   allow_implicit_invocation: false
